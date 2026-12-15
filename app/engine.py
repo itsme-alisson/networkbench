@@ -119,8 +119,58 @@ def convert_json_yaml(data, direction):
     return encode(value)
 
 
+def lint_data(data, format):
+    """Validate data independently of a template, inside the bounded worker."""
+    import yaml
+    diagnostics = []
+    class Loader(yaml.SafeLoader):
+        pass
+    def mapping(loader, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            if key_node.tag == 'tag:yaml.org,2002:merge':
+                continue
+            key = loader.construct_object(key_node, deep=True)
+            try:
+                if key in seen:
+                    diagnostics.append({'severity': 'error', 'message': f'Duplicate YAML key: {key!r}.',
+                                        'line': key_node.start_mark.line + 1, 'column': key_node.start_mark.column + 1})
+                seen.add(key)
+            except TypeError:
+                pass  # The safe loader reports invalid mapping keys below.
+        return yaml.SafeLoader.construct_mapping(loader, node, deep=deep)
+    Loader.add_constructor('tag:yaml.org,2002:map', mapping)
+    try:
+        if format == 'json':
+            validate_json(data)
+        else:
+            yaml.load(data, Loader=Loader)
+    except Exception as error:
+        mark = getattr(error, 'problem_mark', None)
+        message = getattr(error, 'problem', None) or str(error) or type(error).__name__
+        item = {'severity': 'error', 'message': message}
+        if mark:
+            item.update(line=mark.line + 1, column=mark.column + 1)
+        diagnostics.append(item)
+    if format == 'yaml':
+        for line, text in enumerate(data.splitlines(), 1):
+            if text.rstrip(' \t') != text:
+                diagnostics.append({'severity': 'warning', 'message': 'Trailing whitespace.', 'line': line,
+                                    'column': len(text.rstrip(' \t')) + 1})
+                if len(diagnostics) >= 50:
+                    break
+    return json.dumps(diagnostics[:50])
+
+
 def execute(tool, template, data, conversion_direction="json_to_yaml"):
-    if tool == 'json_yaml':
+    if tool in ('lint_json', 'lint_yaml'):
+        result = lint_data(data, tool.removeprefix('lint_'))
+    elif tool == 'netconf':
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from netconf import validate
+        result = validate(template, data)
+    elif tool == 'json_yaml':
         result = convert_json_yaml(data, conversion_direction)
     elif tool == 'json':
         result = validate_json(data)

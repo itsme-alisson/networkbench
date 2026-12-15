@@ -197,6 +197,10 @@ def test_first_batch_invalid_input(client, template):
 ], ids=lambda item: item['name'] if isinstance(item, dict) else item)
 def test_dropdown_examples(client, tool, example):
     response = client.post('/api/execute', json={'tool': tool, 'template': example['template'], 'input': example['data'], 'conversion_direction': example.get('options', {}).get('direction', 'json_to_yaml')})
+    if 'expected_error' in example:
+        assert response.status_code == 422, response.text
+        assert example['expected_error'] in response.json()['detail']
+        return
     assert response.status_code == 200, response.text
     result = response.json()['result']
     if tool == 'json_yaml' and example['options']['direction'] == 'json_to_yaml':
@@ -385,3 +389,60 @@ def test_cleanup_all_workspace_contents(client, tmp_path):
     assert client.get('/api/workspaces').json() == []
     assert client.delete('/api/workspaces').status_code == 204
     assert client.post('/api/workspaces', json={'tool': 'json', 'name': 'New work'}).status_code == 201
+
+
+@pytest.mark.parametrize('format,data,severity', [
+    ('json', '{"x":1}', None),
+    ('yaml', 'x: 1\n', None),
+    ('json', '{"x":}', 'error'),
+    ('json', '{"x":1,"x":2}', 'error'),
+    ('yaml', 'x: [\n', 'error'),
+    ('yaml', 'x: 1\nx: 2', 'error'),
+    ('yaml', 'x: 1  \n', 'warning'),
+    ('yaml', 'x: !!python/object/apply:os.system [echo unsafe]', 'error'),
+])
+def test_data_lint(client, format, data, severity):
+    response = client.post('/api/lint', json={'format': format, 'input': data})
+    assert response.status_code == 200
+    issues = response.json()['diagnostics']
+    if severity:
+        assert issues[0]['severity'] == severity
+        assert issues[0]['message']
+    else:
+        assert issues == []
+
+
+def test_lint_locations_and_guards(client):
+    response = client.post('/api/lint', json={'format': 'yaml', 'input': 'x: 1\nx: 2'})
+    assert response.json()['diagnostics'][0]['line'] == 2
+    assert client.post('/api/lint', json={'format': 'xml', 'input': 'x'}).status_code == 422
+    assert client.post('/api/lint', json={'format': 'yaml', 'input': 'x' * 100001}).status_code == 422
+    assert client.post('/api/lint', json={'format': 'json', 'input': '{}'}, headers={'Origin':'https://evil.example'}).status_code == 403
+
+
+def test_netconf_model_and_workspace(client):
+    example = json.loads((Path(__file__).parent.parent / 'app/static/examples.json').read_text())['netconf'][0]
+    payload = {'tool': 'netconf', 'template': example['template'], 'input': ''}
+    response = client.post('/api/execute', json=payload)
+    assert json.loads(response.json()['result']) == {'valid': True, 'document': 'YANG module'}
+    assert client.post('/api/execute', json={**payload, 'template': 'module invalid {'}).status_code == 422
+    payload['input'] = '<interface xmlns="urn:example:interface"><name>Gi0</name></interface>'
+    assert client.post('/api/execute', json=payload).status_code == 200
+    saved = client.post('/api/workspaces', json={**payload, 'name': 'Interface model'}).json()
+    item = client.get('/api/workspaces/' + saved['id']).json()
+    assert all(item[key] == value for key, value in payload.items())
+
+
+@pytest.mark.parametrize('xml', [
+    '<interface xmlns="urn:example:interface"><mtu>1500</mtu></interface>',
+    '<interface xmlns="urn:wrong"><name>Gi0</name></interface>',
+    '<interface xmlns="urn:example:interface"><name>Gi0</name><bad/></interface>',
+    '<interface>',
+    '<!DOCTYPE test><interface/>',
+    '<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"><edit-config/></rpc>',
+    '<config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"><interface xmlns="urn:example:interface"><name>Gi0</name><oper-status>up</oper-status></interface></config>',
+])
+def test_netconf_rejects_bad_data(client, xml):
+    example = json.loads((Path(__file__).parent.parent / 'app/static/examples.json').read_text())['netconf'][0]
+    response = client.post('/api/execute', json={'tool': 'netconf', 'template': example['template'], 'input': xml})
+    assert response.status_code == 422, response.text

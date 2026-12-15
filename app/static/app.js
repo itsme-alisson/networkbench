@@ -1,5 +1,6 @@
 const $ = selector => document.querySelector(selector);
 const tools = {
+  netconf: {title: 'YANG + NETCONF validator', description: 'Check XML against a YANG module. Use a config, edit-config RPC, data reply, or standalone XML element.', type: 'YANG', input: 'XML'},
   json_yaml: {title: 'JSON ↔ YAML', description: 'Convert JSON and YAML locally. Choose the direction and paste your data.', type: 'CONVERTER', input: 'JSON'},
   json: {title: 'JSON validator', description: 'Validate JSON syntax and format it. Duplicate keys are flagged; no schema is required.', type: 'JSON', input: 'JSON'},
   jinja: {title: 'Jinja renderer', description: 'Render JSON/YAML variables. Network filters: ipaddr, ipv4, ipv6, ipmath, ipsubnet and more.', type: 'JINJA2', input: 'JSON / YAML'},
@@ -38,14 +39,55 @@ async function api(path, options = {}) {
   if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Check your input and try again.');
   return body;
 }
-function status(text, error = false) {$('#render-status').textContent = text; $('#render-status').classList.toggle('error', error);}
+function diagnostic(element, text, severity = '') {
+  element.textContent = text.replace(/\s*\n\s*/g, ' · ');
+  element.title = text;
+  element.setAttribute('aria-label', text);
+  element.classList.toggle('error', severity === 'error');
+  element.classList.toggle('warning', severity === 'warning');
+}
+function status(text, error = false) {diagnostic($('#render-status'), text, error ? 'error' : '');}
+let lintTimer;
+let lintController;
+let lintSequence = 0;
+function scheduleLint() {
+  clearTimeout(lintTimer);
+  lintController?.abort();
+  const sequence = ++lintSequence;
+  const state = active;
+  const element = $('#lint-status');
+  const format = state.tool === 'json' || (state.tool === 'json_yaml' && state.options.direction !== 'yaml_to_json') ? 'json' :
+    state.tool === 'json_yaml' ? 'yaml' : state.tool === 'jinja' ? (/^[\s]*[\[{]/.test(state.input) ? 'json' : 'yaml') : null;
+  element.hidden = !format;
+  if (!format) {diagnostic(element, ''); return;}
+  diagnostic(element, state.input.trim() ? 'Checking ' + format.toUpperCase() + '…' : 'Enter ' + format.toUpperCase() + ' data to check.');
+  if (!state.input.trim()) return;
+  const input = state.input;
+  lintTimer = setTimeout(async () => {
+    lintController = new AbortController();
+    try {
+      const result = await api('/api/lint', {method: 'POST', signal: lintController.signal,
+        body: JSON.stringify({format, input})});
+      if (sequence !== lintSequence) return;
+      const issues = result.diagnostics;
+      const severity = issues.some(item => item.severity === 'error') ? 'error' : issues.length ? 'warning' : '';
+      const message = issues.map(item => `${item.severity === 'error' ? 'Error' : 'Warning'}${item.line ? ` at line ${item.line}, column ${item.column}` : ''}: ${item.message}`).join('\n');
+      diagnostic(element, message || 'Valid ' + format.toUpperCase(), severity);
+    } catch (error) {
+      if (sequence !== lintSequence || error.name === 'AbortError') return;
+      diagnostic(element, 'Unable to check data: ' + error.message, 'warning');
+    }
+  }, 300);
+}
 function scheduleRender() {
+  scheduleLint();
   clearTimeout(renderTimer);
   renderController?.abort();
   const sequence = ++renderSequence;
   const state = active;
   NetworkBenchEditors.setValue('result', '');
   state.result = '';
+  if (state.tool === 'netconf' && !state.template.trim()) {status('Enter a YANG module to begin.'); return;}
   if (['json', 'json_yaml'].includes(state.tool) ? !state.input.trim() : !state.template.trim()) {status(['json', 'json_yaml'].includes(state.tool) ? 'Enter data to begin.' : 'Enter a template to begin.'); return;}
   status('Waiting for edits…');
   renderTimer = setTimeout(async () => {
@@ -56,9 +98,12 @@ function scheduleRender() {
       if (sequence !== renderSequence) return;
       state.result = result.result;
       NetworkBenchEditors.setValue('result', result.result);
-      status(state.tool === 'json_yaml' ? 'Converted locally' : state.tool === 'json' ? 'Valid JSON' : result.result ? 'Updated' : 'Updated · empty result');
+      status(state.tool === 'netconf' ? (state.input.trim() ? 'XML matches the YANG model' : 'Valid YANG · add XML to validate') : state.tool === 'json_yaml' ? 'Converted locally' : state.tool === 'json' ? 'Valid JSON' : result.result ? 'Updated' : 'Updated · empty result');
     } catch (error) {
       if (sequence !== renderSequence || error.name === 'AbortError') return;
+      if (state.tool === 'netconf') {
+        NetworkBenchEditors.setValue('result', JSON.stringify({valid: false, error: error.message.split('\n')}, null, 2));
+      }
       status(error.message, true);
     }
   }, 450);
@@ -122,7 +167,8 @@ function display(state) {
   $('#input').placeholder = state.tool === 'json' ? 'Paste JSON to validate…' : 'Paste your input data…';
   document.querySelectorAll('[data-tool]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tool === state.tool)));
   $('#title').textContent = tool.title; $('#description').textContent = tool.description;
-  $('#template-label').textContent = state.tool === 'xpath' ? 'XPath expression' : 'Template';
+  $('#input-label').textContent = state.tool === 'netconf' ? 'NETCONF XML' : 'Data';
+  $('#template-label').textContent = state.tool === 'netconf' ? 'YANG model' : state.tool === 'xpath' ? 'XPath expression' : 'Template';
   $('#template-type').textContent = tool.type;
   $('#input-type').textContent = state.tool === 'json_yaml' ? (state.options.direction === 'yaml_to_json' ? 'YAML' : 'JSON') : tool.input;
   document.querySelector('label[for="result"]').textContent = state.tool === 'json_yaml' ? (state.options.direction === 'yaml_to_json' ? 'JSON result' : 'YAML result') : 'Result';

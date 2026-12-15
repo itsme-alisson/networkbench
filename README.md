@@ -11,6 +11,7 @@ Your data stays on your computer. No account required, no analytics, and no clou
 | Jinja | Render templates with JSON or YAML data, including network filters for IP addresses, subnets, and VLANs. |
 | TextFSM | Turn device output into structured data. |
 | TTP | Extract data from text using templates. |
+| YANG + NETCONF | Validate a YANG module and check NETCONF XML against it offline. |
 | XPath | Query XML using XPath expressions. |
 | JSON | Validate and format JSON. |
 | JSON ↔ YAML | Convert between the two formats. |
@@ -63,6 +64,8 @@ sudo chmod 700 data
 - Use **Previous work** to search saved work for each tool, or **Open latest** to pick up where you left off.
 
 Jinja includes network filters such as `ipaddr`, `ipsubnet`, and `vlan_parser`. The **i** icon beside its description shows the available filters and installed modules.
+
+In **YANG + NETCONF**, paste one self-contained YANG module and optionally add XML. Try **Invalid MTU** and change `9999` to `1500` to see the result update. The tool checks standalone data, `config`, `edit-config`, data replies, and RPCs defined in your module. It treats configuration as a complete snapshot and never connects to a device.
 
 ## Your saved work
 

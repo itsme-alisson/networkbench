@@ -307,5 +307,49 @@
         ]
       }
     }
+  ],
+  "netconf": [
+    {
+      "name": "Interface configuration",
+      "data": "<config xmlns=\"urn:ietf:params:xml:ns:netconf:base:1.0\">\n  <interface xmlns=\"urn:example:interface\">\n    <name>GigabitEthernet0/1</name>\n    <mtu>1500</mtu>\n    <enabled>true</enabled>\n  </interface>\n</config>",
+      "template": "module bench-interface {\n  yang-version 1.1;\n  namespace \"urn:example:interface\";\n  prefix iface;\n\n  container interface {\n    leaf name {\n      type string;\n      mandatory true;\n    }\n    leaf mtu {\n      type uint16 {\n        range \"576..9216\";\n      }\n    }\n    leaf enabled { type boolean; }\n    leaf oper-status {\n      config false;\n      type enumeration {\n        enum up;\n        enum down;\n      }\n    }\n  }\n}",
+      "expected": {
+        "valid": true,
+        "document": "config"
+      }
+    },
+    {
+      "name": "Edit candidate configuration",
+      "data": "<rpc xmlns=\"urn:ietf:params:xml:ns:netconf:base:1.0\"\n     message-id=\"101\">\n  <edit-config>\n    <target><candidate/></target>\n    <config xmlns=\"urn:ietf:params:xml:ns:netconf:base:1.0\">\n      <interface xmlns=\"urn:example:interface\">\n        <name>GigabitEthernet0/1</name>\n        <mtu>1500</mtu>\n        <enabled>true</enabled>\n      </interface>\n    </config>\n  </edit-config>\n</rpc>",
+      "template": "module bench-interface {\n  yang-version 1.1;\n  namespace \"urn:example:interface\";\n  prefix iface;\n\n  container interface {\n    leaf name {\n      type string;\n      mandatory true;\n    }\n    leaf mtu {\n      type uint16 {\n        range \"576..9216\";\n      }\n    }\n    leaf enabled { type boolean; }\n    leaf oper-status {\n      config false;\n      type enumeration {\n        enum up;\n        enum down;\n      }\n    }\n  }\n}",
+      "expected": {
+        "valid": true,
+        "document": "edit-config"
+      }
+    },
+    {
+      "name": "Operational state reply",
+      "data": "<rpc-reply xmlns=\"urn:ietf:params:xml:ns:netconf:base:1.0\"\n           message-id=\"102\">\n  <data>\n    <interface xmlns=\"urn:example:interface\">\n      <name>GigabitEthernet0/1</name>\n      <mtu>1500</mtu>\n      <oper-status>up</oper-status>\n    </interface>\n  </data>\n</rpc-reply>",
+      "template": "module bench-interface {\n  yang-version 1.1;\n  namespace \"urn:example:interface\";\n  prefix iface;\n\n  container interface {\n    leaf name {\n      type string;\n      mandatory true;\n    }\n    leaf mtu {\n      type uint16 {\n        range \"576..9216\";\n      }\n    }\n    leaf enabled { type boolean; }\n    leaf oper-status {\n      config false;\n      type enumeration {\n        enum up;\n        enum down;\n      }\n    }\n  }\n}",
+      "expected": {
+        "valid": true,
+        "document": "rpc-reply"
+      }
+    },
+    {
+      "name": "Validate a modeled RPC",
+      "template": "module bench-check {\n  yang-version 1.1;\n  namespace \"urn:example:check\";\n  prefix check;\n\n  rpc check-interface {\n    input {\n      leaf name {\n        type string;\n        mandatory true;\n      }\n    }\n  }\n}",
+      "data": "<rpc xmlns=\"urn:ietf:params:xml:ns:netconf:base:1.0\"\n     message-id=\"103\">\n  <check-interface xmlns=\"urn:example:check\">\n    <name>GigabitEthernet0/1</name>\n  </check-interface>\n</rpc>",
+      "expected": {
+        "valid": true,
+        "document": "rpc"
+      }
+    },
+    {
+      "name": "Invalid MTU · try 1500",
+      "data": "<config xmlns=\"urn:ietf:params:xml:ns:netconf:base:1.0\">\n  <interface xmlns=\"urn:example:interface\">\n    <name>GigabitEthernet0/1</name>\n    <mtu>9999</mtu>\n    <enabled>true</enabled>\n  </interface>\n</config>",
+      "template": "module bench-interface {\n  yang-version 1.1;\n  namespace \"urn:example:interface\";\n  prefix iface;\n\n  container interface {\n    leaf name {\n      type string;\n      mandatory true;\n    }\n    leaf mtu {\n      type uint16 {\n        range \"576..9216\";\n      }\n    }\n    leaf enabled { type boolean; }\n    leaf oper-status {\n      config false;\n      type enumeration {\n        enum up;\n        enum down;\n      }\n    }\n  }\n}",
+      "expected_error": "9999"
+    }
   ]
 }

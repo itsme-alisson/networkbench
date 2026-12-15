@@ -20,7 +20,7 @@ from . import storage
 
 ORIGINS = set(os.getenv("NETWORKBENCH_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(","))
 STATIC_DIR = Path(__file__).parent / "static"
-Tool = Literal["jinja", "textfsm", "ttp", "xpath", "json", "json_yaml"]
+Tool = Literal["jinja", "textfsm", "ttp", "xpath", "json", "json_yaml", "netconf"]
 initialize = storage.initialize
 
 
@@ -85,7 +85,7 @@ def health():
 
 @app.get("/api/tools")
 def tools():
-    return [{"id": tool, "execution_available": True} for tool in ("jinja", "textfsm", "ttp", "xpath", "json", "json_yaml")]
+    return [{"id": tool, "execution_available": True} for tool in ("jinja", "textfsm", "ttp", "xpath", "json", "json_yaml", "netconf")]
 
 
 @app.get("/api/workspaces")
@@ -170,6 +170,24 @@ def execute_tool(payload: Execution):
         return result
     finally:
         ENGINE_SLOTS.release()
+
+
+class LintRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    format: Literal["json", "yaml"]
+    input: str = Field(max_length=100_000)
+
+
+class LintExecution(BaseModel):
+    tool: str
+    template: str = ""
+    input: str
+
+
+@app.post('/api/lint')
+def lint_input(payload: LintRequest):
+    result = execute_tool(LintExecution(tool='lint_' + payload.format, input=payload.input))
+    return {'diagnostics': json.loads(result['result'])}
 
 
 @app.get('/api/jinja/modules')

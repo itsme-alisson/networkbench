@@ -7,7 +7,7 @@
     if (tool === 'json_yaml' && direction === 'yaml_to_json') return 'yaml';
     if (tool === 'json' || tool === 'json_yaml') return {name: 'javascript', json: true};
     if (tool === 'jinja') return /^[\s]*[\[{]/.test(value) ? {name: 'javascript', json: true} : 'yaml';
-    return tool === 'xpath' ? 'xml' : 'text/plain';
+    return ['xpath', 'netconf'].includes(tool) ? 'xml' : 'text/plain';
   }
   function updateInputMode() {
     const mode = inputMode(editors.input.getValue());
@@ -63,8 +63,9 @@
       updateInputMode();
       editors.template.setOption('mode', tool === 'jinja' ? 'jinja2' : tool === 'ttp' ? 'xml' : 'text/plain');
       editors.result.setOption('mode', tool === 'jinja' ? 'text/plain' : tool === 'json_yaml' && direction === 'json_to_yaml' ? 'yaml' : {name: 'javascript', json: true});
-      editors.input.setOption('placeholder', tool === 'json' ? 'Paste JSON to validate…' : 'Paste your input data…');
-      editors.template.getInputField().setAttribute('aria-label', tool === 'xpath' ? 'XPath expression editor' : 'Template editor');
+      editors.template.setOption('placeholder', tool === 'netconf' ? 'Paste a YANG module…' : 'Enter your template…');
+      editors.input.setOption('placeholder', tool === 'netconf' ? 'Paste NETCONF XML…' : tool === 'json' ? 'Paste JSON to validate…' : 'Paste your input data…');
+      editors.template.getInputField().setAttribute('aria-label', tool === 'netconf' ? 'YANG model editor' : tool === 'xpath' ? 'XPath expression editor' : 'Template editor');
       requestAnimationFrame(() => Object.values(editors).forEach(editor => editor.refresh()));
     }
   };

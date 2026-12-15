@@ -5,6 +5,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --uid 10001 --create-home networkbench
 COPY requirements-collections.yml .
 RUN ansible-galaxy collection install -r requirements-collections.yml -p /app/.collections
+RUN apt-get update && apt-get install -y --no-install-recommends libyang3-tools && rm -rf /var/lib/apt/lists/*
 COPY app ./app
 USER 10001:10001
 EXPOSE 8000
