@@ -7,10 +7,17 @@ const url = pathToFileURL(path.resolve(__dirname,'../docs/NetworkBench.html')).h
 for (const width of [375,1366]) {
   test('offline examples and clear-all at '+width+'px', async ({page,context}) => {
     await page.setViewportSize({width,height:800});
-    await context.setOffline(true);
+    // WebKit's offline emulation also blocks file: navigation. Deny network
+    // requests from the start, then exercise the loaded file in offline mode.
+    const requests=[];
+    await context.route(/^https?:/, route=>{
+      requests.push(route.request().url());
+      return route.abort();
+    });
     const errors=[];
     page.on('pageerror', e=>errors.push(e.message));
     await page.goto(url);
+    await context.setOffline(true);
     for(const t of tools) {
       await page.getByRole('button',{name:t.name,exact:true}).click();
       await page.locator('#sample').click();
@@ -24,6 +31,7 @@ for (const width of [375,1366]) {
     await expect(page.locator('#a')).toHaveValue('');
     await expect(page.locator('#b')).toHaveValue('');
     expect(errors).toEqual([]);
+    expect(requests).toEqual([]);
   });
 }
 test('local file input, literal rendering, download and stale results',async({page})=>{
