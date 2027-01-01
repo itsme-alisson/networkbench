@@ -351,5 +351,124 @@
       "template": "module bench-interface {\n  yang-version 1.1;\n  namespace \"urn:example:interface\";\n  prefix iface;\n\n  container interface {\n    leaf name {\n      type string;\n      mandatory true;\n    }\n    leaf mtu {\n      type uint16 {\n        range \"576..9216\";\n      }\n    }\n    leaf enabled { type boolean; }\n    leaf oper-status {\n      config false;\n      type enumeration {\n        enum up;\n        enum down;\n      }\n    }\n  }\n}",
       "expected_error": "9999"
     }
+  ],
+  "state_diff": [
+    {
+      "name": "BGP · peer lost after maintenance",
+      "data": "[\n  {\n    \"vrf\": \"blue\",\n    \"peer\": \"192.0.2.1\",\n    \"state\": \"Established\",\n    \"uptime\": 200\n  },\n  {\n    \"vrf\": \"blue\",\n    \"peer\": \"192.0.2.2\",\n    \"state\": \"Established\",\n    \"uptime\": 308\n  },\n  {\n    \"vrf\": \"red\",\n    \"peer\": \"192.0.2.1\",\n    \"state\": \"Established\",\n    \"uptime\": 325\n  }\n]",
+      "template": "[\n  {\n    \"vrf\": \"red\",\n    \"peer\": \"192.0.2.1\",\n    \"state\": \"Established\",\n    \"uptime\": 405\n  },\n  {\n    \"vrf\": \"blue\",\n    \"peer\": \"192.0.2.1\",\n    \"state\": \"Idle\",\n    \"uptime\": 0\n  },\n  {\n    \"vrf\": \"blue\",\n    \"peer\": \"192.0.2.3\",\n    \"state\": \"Active\",\n    \"uptime\": 0\n  }\n]",
+      "options": {
+        "match_fields": "vrf, peer",
+        "ignore_fields": "uptime"
+      },
+      "expected": {
+        "summary": {
+          "added": 1,
+          "removed": 1,
+          "changed": 1,
+          "unchanged": 1
+        },
+        "changed": [
+          {
+            "key": {
+              "vrf": "blue",
+              "peer": "192.0.2.1"
+            },
+            "fields": {
+              "state": {
+                "before": "Established",
+                "after": "Idle"
+              }
+            }
+          }
+        ],
+        "removed": [
+          {
+            "vrf": "blue",
+            "peer": "192.0.2.2",
+            "state": "Established"
+          }
+        ],
+        "added": [
+          {
+            "vrf": "blue",
+            "peer": "192.0.2.3",
+            "state": "Active"
+          }
+        ],
+        "match": [
+          "vrf",
+          "peer"
+        ],
+        "ignored": [
+          "uptime"
+        ]
+      }
+    },
+    {
+      "name": "Interfaces · MTU mismatch",
+      "data": "[\n  {\n    \"name\": \"Gi1\",\n    \"mtu\": 9000,\n    \"packets\": 193\n  },\n  {\n    \"name\": \"Gi2\",\n    \"mtu\": 1500,\n    \"packets\": 21\n  }\n]",
+      "template": "[\n  {\n    \"name\": \"Gi2\",\n    \"mtu\": 1500,\n    \"packets\": 23\n  },\n  {\n    \"name\": \"Gi1\",\n    \"mtu\": 1500,\n    \"packets\": 200\n  }\n]",
+      "options": {
+        "match_fields": "name",
+        "ignore_fields": "packets"
+      },
+      "expected": {
+        "summary": {
+          "added": 0,
+          "removed": 0,
+          "changed": 1,
+          "unchanged": 1
+        },
+        "changed": [
+          {
+            "key": {
+              "name": "Gi1"
+            },
+            "fields": {
+              "mtu": {
+                "before": 9000,
+                "after": 1500
+              }
+            }
+          }
+        ],
+        "removed": [],
+        "added": [],
+        "match": [
+          "name"
+        ],
+        "ignored": [
+          "packets"
+        ]
+      }
+    },
+    {
+      "name": "BGP · reordered rows only",
+      "data": "[\n  {\n    \"vrf\": \"blue\",\n    \"peer\": \"192.0.2.1\",\n    \"state\": \"Established\",\n    \"uptime\": 200\n  },\n  {\n    \"vrf\": \"blue\",\n    \"peer\": \"192.0.2.2\",\n    \"state\": \"Established\",\n    \"uptime\": 308\n  },\n  {\n    \"vrf\": \"red\",\n    \"peer\": \"192.0.2.1\",\n    \"state\": \"Established\",\n    \"uptime\": 325\n  }\n]",
+      "template": "[\n  {\n    \"vrf\": \"red\",\n    \"peer\": \"192.0.2.1\",\n    \"state\": \"Established\",\n    \"uptime\": 325\n  },\n  {\n    \"vrf\": \"blue\",\n    \"peer\": \"192.0.2.2\",\n    \"state\": \"Established\",\n    \"uptime\": 308\n  },\n  {\n    \"vrf\": \"blue\",\n    \"peer\": \"192.0.2.1\",\n    \"state\": \"Established\",\n    \"uptime\": 200\n  }\n]",
+      "options": {
+        "match_fields": "vrf, peer",
+        "ignore_fields": "uptime"
+      },
+      "expected": {
+        "summary": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0,
+          "unchanged": 3
+        },
+        "changed": [],
+        "removed": [],
+        "added": [],
+        "match": [
+          "vrf",
+          "peer"
+        ],
+        "ignored": [
+          "uptime"
+        ]
+      }
+    }
   ]
 }

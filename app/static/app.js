@@ -1,5 +1,6 @@
 const $ = selector => document.querySelector(selector);
 const tools = {
+  state_diff: {title: 'State Diff', description: 'Compare two JSON arrays by record identity. Try a BGP or interface example.', type: 'JSON', input: 'JSON'},
   netconf: {title: 'YANG + NETCONF validator', description: 'Check XML against a YANG module. Use a config, edit-config RPC, data reply, or standalone XML element.', type: 'YANG', input: 'XML'},
   json_yaml: {title: 'JSON ↔ YAML', description: 'Convert JSON and YAML locally. Choose the direction and paste your data.', type: 'CONVERTER', input: 'JSON'},
   json: {title: 'JSON validator', description: 'Validate JSON syntax and format it. Duplicate keys are flagged; no schema is required.', type: 'JSON', input: 'JSON'},
@@ -87,6 +88,9 @@ function scheduleRender() {
   const state = active;
   NetworkBenchEditors.setValue('result', '');
   state.result = '';
+  if (state.tool === 'state_diff' && (!state.input.trim() || !state.template.trim() || !state.options.match_fields?.trim())) {
+    status('Enter both snapshots and a match field.'); return;
+  }
   if (state.tool === 'netconf' && !state.template.trim()) {status('Enter a YANG module to begin.'); return;}
   if (['json', 'json_yaml'].includes(state.tool) ? !state.input.trim() : !state.template.trim()) {status(['json', 'json_yaml'].includes(state.tool) ? 'Enter data to begin.' : 'Enter a template to begin.'); return;}
   status('Waiting for edits…');
@@ -94,10 +98,17 @@ function scheduleRender() {
     renderController = new AbortController();
     status('Processing locally…');
     try {
-      const result = await api('/api/execute', {method: 'POST', signal: renderController.signal, body: JSON.stringify({tool: state.tool, template: state.template, input: state.input, conversion_direction: state.options.direction || 'json_to_yaml'})});
+      const result = await api('/api/execute', {method: 'POST', signal: renderController.signal, body: JSON.stringify({tool: state.tool, template: state.template, input: state.input,
+        match_fields: state.options.match_fields, ignore_fields: state.options.ignore_fields,
+        conversion_direction: state.options.direction || 'json_to_yaml'})});
       if (sequence !== renderSequence) return;
       state.result = result.result;
       NetworkBenchEditors.setValue('result', result.result);
+      if (state.tool === 'state_diff') {
+        const {changed, removed, added, unchanged} = JSON.parse(result.result).summary;
+        status([changed + ' changed', removed + ' removed', added + ' added', unchanged + ' unchanged'].join(' · '));
+        return;
+      }
       status(state.tool === 'netconf' ? (state.input.trim() ? 'XML matches the YANG model' : 'Valid YANG · add XML to validate') : state.tool === 'json_yaml' ? 'Converted locally' : state.tool === 'json' ? 'Valid JSON' : result.result ? 'Updated' : 'Updated · empty result');
     } catch (error) {
       if (sequence !== renderSequence || error.name === 'AbortError') return;
@@ -172,6 +183,14 @@ function display(state) {
   $('#template-type').textContent = tool.type;
   $('#input-type').textContent = state.tool === 'json_yaml' ? (state.options.direction === 'yaml_to_json' ? 'YAML' : 'JSON') : tool.input;
   document.querySelector('label[for="result"]').textContent = state.tool === 'json_yaml' ? (state.options.direction === 'yaml_to_json' ? 'JSON result' : 'YAML result') : 'Result';
+  $('#diff-options').hidden = state.tool !== 'state_diff';
+  if (state.tool === 'state_diff') {
+    $('#match-fields').value = state.options.match_fields || '';
+    $('#ignore-fields').value = state.options.ignore_fields || '';
+    $('#input-label').textContent = 'Before';
+    $('#template-label').textContent = 'After';
+    document.querySelector('label[for="result"]').textContent = 'Change report';
+  }
   $('#name').value = state.name;
   NetworkBenchEditors.setValue('template', state.template, true);
   NetworkBenchEditors.setValue('input', state.input, true);
@@ -214,6 +233,12 @@ for (const button of document.querySelectorAll('[data-tool]')) button.addEventLi
   save(active); display(states[button.dataset.tool] || blank(button.dataset.tool));
 });
 for (const id of ['template', 'input']) $(`#${id}`).addEventListener('input', () => {changed(); scheduleRender();});
+for (const id of ['match-fields', 'ignore-fields']) {
+  $('#' + id).addEventListener('input', () => {
+    active.options[id.replace('-', '_')] = $('#' + id).value;
+    changed(); scheduleRender();
+  });
+}
 $('#name').addEventListener('input', changed);
 function updateConversionDirection() {
   active.options.direction = $('#conversion-direction').value;

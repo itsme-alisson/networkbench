@@ -11,7 +11,7 @@ class JsonNumber(str):
     """Keep valid JSON numbers exact, including very large exponents."""
 
 
-def validate_json(data):
+def parse_json(data):
     def invalid_constant(value):
         raise ValueError(f'{value} is not a valid JSON number.')
 
@@ -24,24 +24,28 @@ def validate_json(data):
         return result
 
     try:
-        value = json.loads(data, parse_int=JsonNumber, parse_float=JsonNumber,
+        return json.loads(data, parse_int=JsonNumber, parse_float=JsonNumber,
                            parse_constant=invalid_constant, object_pairs_hook=unique_object)
     except json.JSONDecodeError as error:
         raise ValueError(f'{error.msg} at line {error.lineno}, column {error.colno}.') from error
 
-    def pretty(value, depth=0):
-        if isinstance(value, JsonNumber):
-            return str(value)
-        if isinstance(value, (dict, list)):
-            opening, closing = ('{', '}') if isinstance(value, dict) else ('[', ']')
-            if not value:
-                return opening + closing
-            indent = '  ' * (depth + 1)
-            entries = [json.dumps(key) + ': ' + pretty(item, depth + 1) for key, item in value.items()] if isinstance(value, dict) else [pretty(item, depth + 1) for item in value]
-            return opening + '\n' + ',\n'.join(indent + entry for entry in entries) + '\n' + '  ' * depth + closing
-        return json.dumps(value)
 
-    return pretty(value)
+def validate_json(data):
+    return pretty(parse_json(data))
+
+
+def pretty(value, depth=0):
+    if isinstance(value, JsonNumber):
+        return str(value)
+    if isinstance(value, (dict, list)):
+        opening, closing = ('{', '}') if isinstance(value, dict) else ('[', ']')
+        if not value:
+            return opening + closing
+        indent = '  ' * (depth + 1)
+        entries = [json.dumps(key) + ': ' + pretty(item, depth + 1) for key, item in value.items()] if isinstance(value, dict) else [pretty(item, depth + 1) for item in value]
+        return opening + '\n' + ',\n'.join(indent + entry for entry in entries) + '\n' + '  ' * depth + closing
+    return json.dumps(value)
+
 
 
 def convert_json_yaml(data, direction):
@@ -162,9 +166,75 @@ def lint_data(data, format):
     return json.dumps(diagnostics[:50])
 
 
-def execute(tool, template, data, conversion_direction="json_to_yaml"):
+def state_diff(before, after, match_fields, ignore_fields):
+    """Compare unordered records. Treat array order inside a field as meaningful."""
+    keys = [field.strip() for field in match_fields.split(',') if field.strip()]
+    ignore = sorted({field.strip() for field in ignore_fields.split(',') if field.strip()})
+    if not keys or len(set(keys)) != len(keys):
+        raise ValueError('Enter one or more distinct match fields.')
+    if set(keys).intersection(ignore):
+        raise ValueError('A match field cannot be ignored.')
+
+    # JsonNumber subclasses str. Compare serialised values so 1 and '1' stay distinct.
+    def ordered(value):
+        if isinstance(value, dict):
+            return {k: ordered(value[k]) for k in sorted(value)}
+        if isinstance(value, list):
+            return [ordered(item) for item in value]
+        return value
+
+    def snapshot(text, side):
+        try:
+            rows = parse_json(text)
+        except ValueError as exc:
+            raise ValueError(f'{side}: {exc}') from exc
+        if not isinstance(rows, list):
+            raise ValueError(f'{side}: expected a JSON array of records.')
+        index = {}
+        for n, row in enumerate(rows, 1):
+            if not isinstance(row, dict):
+                raise ValueError(f'{side} row {n}: expected an object.')
+            for field in keys:
+                if not isinstance(row.get(field), str) or not row[field].strip():
+                    raise ValueError(f'{side} row {n}: missing or invalid {field!r}. Use a non-empty string or number.')
+            identity = {field: row[field] for field in keys}
+            token = pretty(identity)
+            if token in index:
+                raise ValueError(f'{side} row {n}: duplicate match. Include another field such as vrf.')
+            index[token] = (identity, {k: ordered(v) for k, v in row.items()
+                                      if k not in keys and k not in ignore})
+        return index
+
+    old, new = snapshot(before, 'Before'), snapshot(after, 'After')
+    if not old and not new:
+        raise ValueError('Both snapshots are empty. Check the parser output.')
+    added, removed, changed = [], [], []
+    for token in sorted(old.keys() | new.keys()):
+        if token not in old or token not in new:
+            identity, fields = (old if token in old else new)[token]
+            (removed if token in old else added).append({**identity, **fields})
+            continue
+        identity, left = old[token]
+        right = new[token][1]
+        delta = {}
+        for field in sorted(left.keys() | right.keys()):
+            if field in left and field in right and pretty(left[field]) == pretty(right[field]):
+                continue
+            delta[field] = {side: row[field] for side, row in [('before', left), ('after', right)]
+                            if field in row}
+        if delta:
+            changed.append({'key': identity, 'fields': delta})
+    counts = dict(added=len(added), removed=len(removed), changed=len(changed),
+                  unchanged=len(old) - len(removed) - len(changed))
+    return pretty(dict(summary=counts, changed=changed, removed=removed, added=added,
+                       match=keys, ignored=ignore))
+
+
+def execute(tool, template, data, conversion_direction="json_to_yaml", match_fields="", ignore_fields=""):
     if tool in ('lint_json', 'lint_yaml'):
         result = lint_data(data, tool.removeprefix('lint_'))
+    elif tool == 'state_diff':
+        result = state_diff(data, template, match_fields, ignore_fields)
     elif tool == 'netconf':
         from pathlib import Path
         sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -241,6 +311,7 @@ if __name__ == '__main__':
         resource.setrlimit(resource.RLIMIT_AS, (256 * 1024 * 1024, 256 * 1024 * 1024))
     try:
         payload = json.load(sys.stdin)
-        print(json.dumps({'result': execute(payload['tool'], payload['template'], payload['input'], payload.get('conversion_direction', 'json_to_yaml'))}))
+        print(json.dumps({'result': execute(payload['tool'], payload['template'], payload['input'], payload.get('conversion_direction', 'json_to_yaml'),
+                                            payload.get('match_fields', ''), payload.get('ignore_fields', ''))}))
     except Exception as error:
         print(json.dumps({'error': str(error)[:2000] or type(error).__name__}))
