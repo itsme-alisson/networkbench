@@ -20,7 +20,7 @@ button{color:inherit;font:600 13px system-ui;cursor:pointer;background:var(--pan
 button:hover{border-color:var(--accent);color:var(--accent)}
 nav button{display:block;width:100%;text-align:left;background:none;border-color:transparent;font-size:14px;padding:10px 12px}
 nav button[aria-pressed=true]{color:var(--accent);background:var(--soft)}
-nav button[aria-pressed=true]::after{content:"●";float:right;font-size:11px}
+nav button[aria-pressed=true]::after{content:"";float:right;width:8px;height:8px;border-radius:50%;background:currentColor;margin-top:5px}
 .privacy{font-size:13px;border-top:1px solid var(--line);padding-top:16px;margin-top:30px}
 .privacy strong{color:var(--accent)}
 .row,footer{justify-content:space-between}
