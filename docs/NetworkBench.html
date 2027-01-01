@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>NetworkBench · Quick tools</title>
+<style>:root{color-scheme:light dark;--paper:#f2f6f7;--panel:white;--ink:#172e37;--muted:#4e6873;--line:#d6e0e4;--accent:#116858;--soft:#daf1e9;--bad:#9d362c;--warm:#8b5304;font:15px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+body{background:var(--paper);color:var(--ink)}
+header{background:#12272e;color:#eff8f8}
+.top,.layout{max-width:1390px;padding-inline:clamp(16px,4vw,60px);margin:auto}
+.top,.row,.actions,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top{min-height:70px;padding-block:12px}
+.top strong{font-size:21px;letter-spacing:-.7px}
+.badge{color:#a7e8d1;background:#21413f;border-radius:20px;padding:4px 11px;font-size:12px}
+a{margin-left:auto;color:#bceadb;font-size:14px}
+.layout{display:grid;grid-template-columns:198px minmax(0,1fr);gap:clamp(18px,4vw,60px);padding-block:36px}
+aside h2,nav h3{margin:0 0 6px;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}
+nav h3{margin-top:19px}
+button{color:inherit;font:600 13px system-ui;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 13px;min-height:36px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+nav button{display:block;width:100%;text-align:left;background:none;border-color:transparent;font-size:14px;padding:10px 12px}
+nav button[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+nav button[aria-pressed=true]::after{content:"●";float:right;font-size:11px}
+.privacy{font-size:13px;border-top:1px solid var(--line);padding-top:16px;margin-top:30px}
+.privacy strong{color:var(--accent)}
+.row,footer{justify-content:space-between}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.25;letter-spacing:-1px}
+h2{font-size:18px;letter-spacing:-.4px}
+p,footer,#hint,#count{color:var(--muted)}
+#help{margin:8px 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);box-shadow:0 3px 10px #0f344109;border-radius:15px;padding:clamp(13px,2vw,24px)}
+.editors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}
+label{font-weight:620;font-size:14px}
+section [data-read],#reset{padding:4px 6px;min-height:30px;border:0;color:var(--accent);background:transparent}
+textarea,td{font:14px/1.6 ui-monospace,Consolas,monospace}
+textarea{display:block;background:var(--paper);border:1px solid var(--line);border-radius:8px;resize:vertical;width:100%;padding:12px;margin:8px 0 18px;color:var(--ink);tab-size:4}
+:focus-visible{outline:3px solid #369eae;outline-offset:2px}
+#run{background:#106751;border-color:#106751;color:white;padding-inline:20px}
+#run:hover{background:#085342}
+#hint{margin-left:auto}
+#status{margin:14px 0;font-size:14px}
+#status.error{color:var(--bad)}
+#summary{color:var(--accent)}
+.scroll{overflow:auto;max-height:430px;margin:16px 0 10px}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:13px;position:sticky;top:0;background:var(--paper)}
+td{white-space:pre-wrap;min-width:76px;max-width:520px;overflow-wrap:anywhere}
+td:first-child{font-weight:bold}
+td.removed{color:var(--bad)}td.added{color:var(--accent)}td.changed{color:var(--warm)}
+footer,#hint,#count,#note{font-size:13px}
+footer{margin-top:14px}
+#note:not(:empty){margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:800px){
+.layout{display:flex;flex-direction:column;padding-block:16px}
+aside h2,nav h3,#hint{display:none}
+nav{display:flex;gap:4px;flex-wrap:wrap}nav button{width:auto;padding:8px 10px;border-color:var(--line);font-size:13px}
+nav button[aria-pressed=true]::after{display:none}
+.privacy{font-size:12px;margin-top:10px;padding-top:8px}.privacy br{display:none}.privacy strong{margin-right:6px}
+textarea{font-size:16px}main{min-width:0}.top{min-height:56px}a{margin-left:0}}
+@media(prefers-color-scheme:dark){
+:root{--ink:#e0eaef;--muted:#a3b7c1;--panel:#19252e;--paper:#10181f;--line:#364751;--accent:#9ee6c8;--soft:#21423e;--bad:#ffa69b;--warm:#ffcc84}}
+</style>
+</head><body>
+<header><div class="top">
+  <svg width="34" height="34" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>NetworkBench</title>
+  <defs>
+    <linearGradient id="trace" x1="17" y1="46" x2="47" y2="18" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9FE8B5"/>
+      <stop offset="1" stop-color="#77D5F5"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#263B40"/>
+      <stop offset="1" stop-color="#142126"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#tile)" stroke="#567C79" stroke-width="2"/>
+  <path d="M18 45V19L46 45V19" stroke="url(#trace)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#17282D" stroke="url(#trace)" stroke-width="3">
+    <circle cx="18" cy="19" r="5"/>
+    <circle cx="18" cy="45" r="5"/>
+    <circle cx="46" cy="19" r="5"/>
+    <circle cx="46" cy="45" r="5"/>
+  </g>
+  <circle cx="32" cy="32" r="3" fill="#E0FFF0"/>
+</svg>
+<strong>NetworkBench</strong>
+  <span class="badge">Quick tools</span>
+
+</div></header>
+<div class="layout">
+<aside><h2>Toolbox</h2><nav aria-label="Quick tools"></nav>
+<p class="privacy"><strong>Local processing</strong><br>Inputs stay in this tab. No uploads or automatic saves. Clear data before leaving a shared device.</p></aside>
+<main>
+<div class="row"><h1></h1><button id="sample">Load example</button></div>
+<p id="help"></p>
+<div class="card">
+  <div class="editors">
+    <section><div class="row"><label for="a"></label><button data-read="a">Open file</button></div>
+    <textarea id="a" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-describedby="help"></textarea></section>
+    <section id="right"><div class="row"><label for="b"></label><button data-read="b">Open file</button></div>
+    <textarea id="b" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-describedby="help"></textarea></section>
+  </div>
+  <div class="actions"><button id="run">Run check</button><button id="swap">Swap</button><button id="clear">Clear</button><span id="hint">Ctrl / ⌘ + Enter</span></div>
+  <input type="file" id="file" hidden>
+</div>
+<p id="status" role="status"></p>
+<section id="results" class="card" hidden>
+<div class="row"><h2 id="summary"></h2><div class="actions"><button id="copyReport">Copy report</button><button id="download">Save JSON</button></div></div>
+<div class="scroll"><table><thead></thead><tbody></tbody></table></div>
+<div class="row"><span id="count"></span><button id="more">Show more</button></div>
+<p id="note"></p>
+<textarea id="manual" readonly hidden aria-label="Report for manual copying"></textarea>
+</section>
+<footer>Quick tools · Temporary workspace <button id="reset">Clear all tools</button></footer>
+</main></div>
+<script>/* Dependency-free core shared by the browser and the CLI. */
+'use strict';
+const benchTools = (() => {
+  function check(ok, message) { if (!ok) throw new Error(message); }
+  const lines = text => text.split(/\r\n?|\n/).map(x => x.trim()).filter(Boolean);
+  const unique = values => [...new Set(values)];
+  const report = (title, columns, rows, note = '') => ({title, columns, rows, note});
+
+  function parseIP(raw) {
+    const s = raw.trim().toLowerCase();
+    const bad = 'Invalid address: ' + s.slice(0, 60);
+    if (!s.includes(':')) {
+      const bytes = s.split('.');
+      check(bytes.length === 4 && bytes.every(b => /^(0|[1-9]\d{0,2})$/.test(b) && +b <= 255), bad);
+      return {bits:32, value:bytes.reduce((n,b) => n*256n + BigInt(b), 0n)};
+    }
+    let expanded = s;
+    if (s.includes('.')) {
+      const cut = s.lastIndexOf(':')+1;
+      const v4 = parseIP(s.slice(cut)).value;
+      expanded = s.slice(0,cut)+(v4 >> 16n).toString(16)+':'+(v4 & 65535n).toString(16);
+    }
+    const parts = expanded.split('::');
+    const [left,right=[]] = parts.map(x => x ? x.split(':') : []);
+    const missing = 8-left.length-right.length;
+    check(parts.length === 1 ? missing === 0 : parts.length === 2 && missing > 0, bad);
+    const words = [...left,...Array(missing).fill('0'),...right];
+    check(words.every(w => /^[a-f0-9]{1,4}$/.test(w)),bad);
+    return {bits:128,value:words.reduce((n,w) => n*65536n+BigInt('0x'+w),0n)};
+  }
+
+  function format(n,bits) {
+    if (bits === 32) return [24n,16n,8n,0n].map(k => String((n >> k) & 255n)).join('.');
+    const words = Array.from({length:8},(_,i) => ((n >> BigInt(112-16*i)) & 65535n).toString(16));
+    let best = -1, length = 1;
+    for (let i=0; i<8;) {
+      if (words[i] !== '0') { i++; continue; }
+      let j=i;
+      while (words[j] === '0') j++;
+      if (j-i > length) {best=i; length=j-i;}
+      i=j;
+    }
+    return best < 0 ? words.join(':') : words.slice(0,best).join(':')+'::'+words.slice(best+length).join(':');
+  }
+
+  function network(text) {
+    const [addr,mask,...rest] = text.trim().split(/\s*\/\s*|\s+/);
+    const {value,bits} = parseIP(addr);
+    check(!rest.length,'Use one address and prefix per line.');
+    let prefix = bits;
+    if (mask !== undefined) {
+      if (bits === 32 && mask.includes('.')) {
+        check(!mask.includes(':'),'Use a dotted IPv4 netmask.');
+        const binary = parseIP(mask).value.toString(2).padStart(32,'0');
+        check(/^1*0*$/.test(binary),'Non-contiguous netmask.');
+        prefix = binary.replace(/0+$/,'').length;
+      } else {
+        check(/^\d{1,3}$/.test(mask) && +mask <= bits,'Invalid prefix length.');
+        prefix = +mask;
+      }
+    }
+    const size = 1n << BigInt(bits-prefix);
+    const first = value / size * size;
+    const last = first + size - 1n;
+    return {value,bits,prefix,first,last,size,cidr:format(first,bits)+'/'+prefix};
+  }
+
+  function subnet(a,b) {
+    const n=network(a), fmt=x=>format(x,n.bits);
+    const rows=[['Network',n.cidr],['Address count',String(n.size)]];
+    if (n.bits===32) {
+      const offset=n.prefix<31 ? 1n : 0n;
+      rows.push(['Netmask',fmt(4294967296n-n.size)],['Wildcard',fmt(n.size-1n)],
+        ['Usable addresses',String(n.size-2n*offset)],['First usable',fmt(n.first+offset)],
+        ['Last usable',fmt(n.last-offset)],['Broadcast',offset?fmt(n.last):'None']);
+    } else rows.push(['First address',fmt(n.first)],['Last address',fmt(n.last)]);
+    for (const other of lines(b)) {
+      const x=network(other);
+      const relation=x.bits!==n.bits?'Different IP family':x.first>n.last||x.last<n.first?'Disjoint':
+        x.first===n.first&&x.last===n.last?'Equal':x.size<n.size?'Inside primary':'Contains primary';
+      rows.push([x.cidr,relation]);
+    }
+    return report(n.cidr,['Property or comparison','Value'],rows,n.bits===32&&n.prefix===31?'Both addresses are usable on a point-to-point link.':'');
+  }
+
+  function lookup(a,b) {
+    const dest=parseIP(a);
+    const matches=[];
+    for (const [i,line] of lines(b).entries()) {
+      const [address,...label]=line.split(/\s+/);
+      check(address.includes('/'),'Route '+(i+1)+' needs a CIDR prefix.');
+      const n=network(address);
+      if (n.bits===dest.bits && n.first<=dest.value && n.last>=dest.value) matches.push({...n,label:label.join(' ')});
+    }
+    matches.sort((x,y)=>y.prefix-x.prefix);
+    return report(matches.length?'Longest match: /'+matches[0].prefix:'No matching prefix',
+      ['Selection','Prefix','Next hop / label'],matches.map(m=>[m.prefix===matches[0].prefix?'Longest':'Fallback',m.cidr,m.label]),
+      'One routing table at a time. Equal-length matches are shown together. Metrics and policy are not evaluated.');
+  }
+
+  function vlanSet(text) {
+    const set=new Set();
+    for (const item of text.trim().replace(/\s*-\s*/g,'-').split(/[,\s]+/).filter(Boolean)) {
+      const [start,end=start]=item.split('-').map(Number);
+      check(/^\d{1,4}(-\d{1,4})?$/.test(item)&&start>=1&&end<=4094&&start<=end,'Invalid VLAN range: '+item.slice(0,40));
+      for(let i=start;i<=end;i++) set.add(i);
+    }
+    check(set.size,'Enter VLAN IDs between 1 and 4094.');
+    return set;
+  }
+  function ranges(numbers) {
+    const result=[];
+    const sorted=[...numbers].sort((a,b)=>a-b);
+    for(let i=0;i<sorted.length;i++) {
+      const first=sorted[i];
+      while (sorted[i+1]===sorted[i]+1) i++;
+      result.push(first===sorted[i]?String(first):first+'-'+sorted[i]);
+    }
+    return result.join(', ')||'—';
+  }
+  function vlans(a,b) {
+    const x=vlanSet(a),y=vlanSet(b);
+    const missing=[...x].filter(n=>!y.has(n)),extra=[...y].filter(n=>!x.has(n));
+    const groups=[['Missing',missing],['Unexpected',extra],['Shared',[...x].filter(n=>y.has(n))],['Expected',x],['Observed',y]];
+    return report(missing.length+' missing · '+extra.length+' unexpected',['Membership','IDs','VLAN ranges'],
+      groups.map(([name,group])=>[name,String(group.size ?? group.length),ranges(group)]));
+  }
+  function macs(a) {
+    const ids=unique(lines(a).map((line,i)=>{
+      check(/^(?:[a-f\d]{12}|[a-f\d]{2}([:-])(?:[a-f\d]{2}\1){4}[a-f\d]{2}|[a-f\d]{4}(?:\.[a-f\d]{4}){2})$/i.test(line),'Invalid MAC on row '+(i+1));
+      return line.toLowerCase().replace(/[:.\-]/g,'');
+    }));
+    return report(ids.length+' unique MAC addresses',['Colon','Dotted','Hyphen','Type'],ids.map(id=>{
+      const octets=id.match(/../g), head=parseInt(octets[0],16);
+      return [octets.join(':'),id.match(/..../g).join('.'),octets.join('-').toUpperCase(),
+        id==='ffffffffffff'?'Broadcast':head&1?'Multicast':head&2?'Local unicast':'Universal unicast'];
+    }));
+  }
+
+  function lineDiff(a,b) {
+    const split=s=>s.replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n');
+    const x=split(a),y=split(b),w=y.length+1;
+    check((x.length+1)*w<=6000000,'Compare a smaller section (about 2,400 lines per side).');
+    // Longest common subsequence keeps duplicate commands and indentation significant.
+    const d=new Uint32Array((x.length+1)*w);
+    for(let i=x.length-1;i>=0;i--) for(let j=y.length-1;j>=0;j--) {
+      const k=i*w+j;
+      d[k]=x[i]===y[j]?1+d[k+w+1]:Math.max(d[k+w],d[k+1]);
+    }
+    const rows=[];
+    let i=0,j=0,removed=0,added=0;
+    while(i<x.length||j<y.length) {
+      const k=i*w+j;
+      if(x[i]===y[j]) {i++;j++;continue;}
+      if(j===y.length||(i<x.length&&d[k+w]>=d[k+1])) {
+        rows.push(['Removed',String(i+1),'',x[i++]]); removed++;
+      } else {
+        rows.push(['Added','',String(j+1),y[j++]]); added++;
+      }
+    }
+    return report(removed+' removed · '+added+' added',['Change','Old','New','Line'],rows,
+      'Text comparison only. Reordered lines count as changes. Check surrounding configuration before applying any change.');
+  }
+
+  function table(text,side,key) {
+    const sep=text.split(/[\r\n]/,1)[0].includes('\t')?'\t':',';
+    const rows=[];
+    let row=[],value='',quoted=false,closed=false;
+    for(let i=0;i<=text.length;i++) {
+      const c=text[i];
+      if(quoted) {
+        if(c==='"'&&text[i+1]==='"') {value+='"';i++;}
+        else if(c==='"') {quoted=false;closed=true;}
+        else if(c!==undefined) value+=c;
+      } else if(c===sep||c==='\n'||c==='\r'||c===undefined) {
+        row.push(value);value='';closed=false;
+        if(c!==sep) {
+          if(row.length>1||row[0].trim()) rows.push(row);
+          row=[];
+          if(c==='\r'&&text[i+1]==='\n') i++;
+        }
+      } else if(c==='"'&&!value&&!closed) quoted=true;
+      else {
+        check(!closed&&c!=='"',side+': check quotes in record '+(rows.length+1));
+        value+=c;
+      }
+    }
+    check(!quoted,side+': unclosed quote.');
+    const headers=(rows.shift()||[]).map(h=>h.trim());
+    check(headers.length>=2&&headers.length<=256&&headers.every(h=>h&&h.length<=128)&&unique(headers).length===headers.length,side+': use 2–256 unique column names (128 characters maximum).');
+    const id=key||headers[0];
+    check(headers.includes(id),side+': missing key column '+id);
+    check(headers.length*rows.length<=25000,side+': limit to 25,000 cells.');
+    const items=new Map();
+    for(const [i,cells] of rows.entries()) {
+      check(cells.length===headers.length,side+': wrong column count in record '+(i+1));
+      const item=new Map(headers.map((h,j)=>[h,cells[j]]));
+      const name=item.get(id).trim();
+      check(name&&!items.has(name),side+': empty or duplicate key in record '+(i+1));
+      items.set(name,item);
+    }
+    return {headers,id,items};
+  }
+  function tables(a,b) {
+    const x=table(a,'Before'),y=table(b,'After',x.id);
+    check(x.headers.length===y.headers.length&&x.headers.every(h=>y.headers.includes(h)),'Column names differ between snapshots.');
+    check(x.items.size+y.items.size,'Both tables are empty.');
+    const rows=[];
+    let changed=0,added=0,removed=0;
+    for(const id of unique([...x.items.keys(),...y.items.keys()])) {
+      const old=x.items.get(id),now=y.items.get(id);
+      if(!old||!now) {
+        if(old) removed++; else added++;
+        const detail=JSON.stringify(Object.fromEntries(old||now));
+        rows.push([old?'Removed':'Added',id,'Entire row',old?detail:'',now?detail:'']);
+      } else {
+        const previous=rows.length;
+        for(const h of x.headers) if(h!==x.id&&old.get(h)!==now.get(h)) rows.push(['Changed',id,h,old.get(h),now.get(h)]);
+        if(rows.length>previous) changed++;
+      }
+    }
+    return report(changed+' changed · '+removed+' removed · '+added+' added',
+      ['Change',x.id,'Field','Before','After'],rows,'Counts refer to records. Each changed field gets its own row.');
+  }
+
+  function filter(a,b) {
+    const terms=unique(lines(b).map(x=>x.toLowerCase()));
+    check(terms.length<=40,'Use at most 40 search terms.');
+    const include=terms.filter(t=>!t.startsWith('!')),exclude=terms.filter(t=>t.startsWith('!')).map(t=>t.slice(1));
+    check(!exclude.includes(''),'Add text after ! to exclude a term.');
+    const rows=[];
+    a.split(/\r\n?|\n/).forEach((line,i)=>{
+      const s=line.toLowerCase();
+      if(line&&(!include.length||include.some(t=>s.includes(t)))&&!exclude.some(t=>s.includes(t))) rows.push([String(i+1),line]);
+    });
+    return report(rows.length+' matching lines',['Line','Message'],rows);
+  }
+
+  function aggregate(a) {
+    // Decompose merged intervals into aligned CIDRs, never adding address space.
+    const prefixes=lines(a).map(network);
+    const spans=[];
+    for(const n of prefixes.sort((x,y)=>x.bits-y.bits || (x.first<y.first?-1:x.first>y.first?1:0))) {
+      const prev=spans[spans.length-1];
+      if(!prev||prev.bits!==n.bits||n.first>prev.last+1n) spans.push(n);
+      else if(n.last>prev.last) prev.last=n.last;
+    }
+    const rows=[];
+    for(const {first,last,bits} of spans) {
+      let start=first;
+      while(start<=last) {
+        let size=start===0n?1n<<BigInt(bits):start & -start;
+        while(start+size-1n>last) size>>=1n;
+        const prefix=bits-size.toString(2).length+1;
+        rows.push([format(start,bits)+'/'+prefix,String(size)]);
+        start+=size;
+      }
+    }
+    return report(prefixes.length+' entries → '+rows.length+' prefixes',['Exact coverage','Addresses'],rows,
+      'No additional addresses included. Only combine prefixes that share the same routing or security policy.');
+  }
+
+  function capacity(a,b) {
+    const rate=a.trim().match(/^(\d+(?:\.\d+)?)\s*([kKmMgGtT]?)b(?:ps|\/s)$/);
+    check(rate&&+rate[1]>0,'Enter a positive rate in bits, for example 500 Mbps or 2.5 Gbps.');
+    const bps=+rate[1]*1000**('KMGT'.indexOf(rate[2].toUpperCase()||'-')+1);
+    check(Number.isFinite(bps)&&bps>=1&&bps<=1e16,'Use a rate between 1 bps and 10 Pbps.');
+    const rows=lines(b).map(line=>{
+      const rtt=Number(line.replace(/\s*ms$/i,''));
+      check(/^\d+(\.\d+)?(\s*ms)?$/i.test(line)&&rtt>0&&rtt<=60000,'Enter one RTT per line in milliseconds (0–60,000).');
+      const bytes=Math.ceil(bps*rtt/8000);
+      check(Number.isSafeInteger(bytes),'Bandwidth-delay product exceeds the supported range.');
+      return [rtt+' ms',String(bytes),(bytes/1048576).toFixed(3)];
+    });
+    return report((bps/8e6).toLocaleString('en-US',{maximumFractionDigits:8})+' MB/s nominal',['Round trip','BDP (bytes)','BDP (MiB)'],rows,
+      'Bandwidth-delay product estimates bytes in flight. Real throughput depends on overhead, loss and transport behaviour.');
+  }
+
+  const tools=[
+    ['subnet','Subnet planner','IP','Calculate IPv4 or IPv6 boundaries and check overlapping allocations.','Address / prefix or netmask','Compare prefixes (optional)','10.20.4.37/23','10.20.5.0/24\n10.20.6.0/24\n10.20.0.0/16',subnet],
+    ['route','Route lookup','IP','Find the longest prefix for a destination. Paste one CIDR and optional next hop per line.','Destination IP','Routes','2001:db8:12::4','::/0 transit\n2001:db8::/32 core\n2001:db8:12::/48 edge-a\n2001:db8:12::/48 edge-b',lookup],
+    ['aggregate','Summarise prefixes','IP','Merge overlapping or adjacent address blocks without including extra addresses. One IPv4 or IPv6 prefix per line.','Hosts or prefixes','','192.0.2.0/26\n192.0.2.64/26\n192.0.2.144/28\n2001:db8::/64','',aggregate],
+    ['vlan','VLAN audit','LAN','Compare trunk membership. Paste IDs and ranges separated by spaces or commas.','Expected VLANs','Observed VLANs','10,20,30-35,40,100-104','10,20,30-33,40,101-105',vlans],
+    ['mac','MAC converter','LAN','Normalise and deduplicate MAC-48 addresses. Paste one per line.','MAC addresses','','02:ab:cd:12:34:56\n02ab.cd12.3456\n01-00-5E-00-00-01','',macs],
+    ['diff','Text diff','Changes','Compare CLI output or configuration snippets line by line. Indentation matters.','Before','After','interface Ethernet1\n description WAN\n mtu 9000\n no shutdown','interface Ethernet1\n description WAN\n mtu 1500\n shutdown',lineDiff],
+    ['table','Table diff','Changes','Paste spreadsheet rows or CSV with headers. The first column on the left identifies each row.','Before','After','peer,state,prefixes\n192.0.2.1,Established,140\n192.0.2.2,Established,60\n192.0.2.4,Established,20','peer,state,prefixes\n192.0.2.4,Established,20\n192.0.2.1,Idle,0\n192.0.2.3,Active,0',tables],
+    ['capacity','Link capacity','Operations','Estimate the bandwidth-delay product at different round-trip times. Use lowercase b for bits.','Link rate','RTT in milliseconds, one per line','1 Gbps','5\n20\n80',capacity],
+    ['logs','Log filter','Operations','Match any literal term, one per line. Start a term with ! to exclude it. Case is ignored.','Log or terminal output','Include / exclude','09:20:01 BGP peer 192.0.2.1 down\n09:20:03 Interface Gi2 down\n09:20:12 BGP peer 192.0.2.1 up\n09:20:16 LAB Gi3 down','down\n!lab',filter]
+  ].map(([id,name,group,help,left,right,a,b,fn])=>({id,name,group,help,left,right,a,b,run(a,b=''){
+    check(typeof a==='string'&&typeof b==='string'&&a.length<=100000&&b.length<=100000,'Limit each input to 100,000 characters.');
+    check(a.trim()&&(!right||id==='subnet'||b.trim()),'Fill in the required inputs.');
+    return fn(a,b);
+  }}));
+  return tools;
+})();
+if(typeof module!=='undefined') module.exports=benchTools;
+</script>
+<script>'use strict';
+(() => {
+  const $=s=>document.querySelector(s);
+  const a=$('#a'), b=$('#b'), storage=new Map();
+  let active, result, displayed, fileTarget, revision=0;
+  function message(text,error=false) {
+    $('#status').textContent=text;
+    $('#status').classList.toggle('error',error);
+  }
+  function invalidate() {
+    revision++;
+    result=null;
+    $('#manual').value='';
+    $('#manual').hidden=$('#results').hidden=true;
+    $('tbody').replaceChildren();
+    message('');
+  }
+  function appendRows() {
+    const end=Math.min(displayed+100,result.rows.length);
+    for(;displayed<end;displayed++) {
+      const row=$('tbody').insertRow();
+      result.rows[displayed].forEach((value,i)=>{
+        const cell=row.insertCell();
+        cell.textContent=value;
+        if(!i) cell.className=({Removed:'removed',Added:'added',Changed:'changed',Missing:'removed',Unexpected:'changed',Longest:'added'})[value]||'';
+      });
+    }
+    $('#more').hidden=end===result.rows.length;
+    $('#count').textContent=end ? end+' of '+result.rows.length+' rows' : 'No result rows';
+  }
+  function run() {
+    invalidate();
+    try {
+      result=active.run(a.value,b.value);
+      $('#summary').textContent=result.title;
+      $('#note').textContent=result.note;
+      $('thead').replaceChildren();
+      const head=$('thead').insertRow();
+      for(const field of result.columns) {
+        const cell=document.createElement('th');
+        cell.textContent=field;
+        head.append(cell);
+      }
+      displayed=0;
+      appendRows();
+      $('#results').hidden=false;
+      message(active.name+' · '+result.title);
+    } catch(e) {message(e.message,true);}
+  }
+  function select(t) {
+    if(active===t) return;
+    if(active) storage.set(active.id,[a.value,b.value]);
+    active=t;
+    invalidate();
+    document.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.id===t.id)));
+    $('h1').textContent=t.name;
+    $('#help').textContent=t.help;
+    $('label[for=a]').textContent=t.left;
+    $('label[for=b]').textContent=t.right;
+    $('#right').hidden=!t.right;
+    $('#swap').hidden=!['diff','table'].includes(t.id);
+    a.placeholder=t.a;b.placeholder=t.b;
+    [a.value,b.value]=storage.get(t.id)||['',''];
+    message('Paste data, open a text file or load an example.');
+  }
+  let group;
+  for(const t of benchTools) {
+    if(group!==t.group) {
+      const el=document.createElement('h3');
+      group=el.textContent=t.group;
+      $('nav').append(el);
+    }
+    const el=document.createElement('button');
+    el.textContent=t.name;el.dataset.id=t.id;
+    el.onclick=()=>select(t);
+    $('nav').append(el);
+  }
+  a.oninput=b.oninput=invalidate;
+  $('#run').onclick=run;
+  $('#more').onclick=appendRows;
+  $('#sample').onclick=()=>{
+    if((a.value||b.value)&&!confirm('Replace these inputs with the example?')) return;
+    a.value=active.a;b.value=active.b;run();
+  };
+  $('#clear').onclick=()=>{a.value=b.value='';storage.delete(active.id);invalidate();a.focus();};
+  $('#reset').onclick=()=>{
+    if(!confirm('Clear inputs and results in all quick tools?')) return;
+    storage.clear();$('#clear').click();
+  };
+  $('#swap').onclick=()=>{[a.value,b.value]=[b.value,a.value];run();};
+  for(const el of document.querySelectorAll('[data-read]')) el.onclick=()=>{
+    fileTarget=$('#'+el.dataset.read);$('#file').click();
+  };
+  $('#file').onchange=async e=>{
+    const f=e.target.files[0],target=fileTarget,token=revision;
+    e.target.value='';
+    if(!f) return;
+    if(f.size>400000) return message('Choose a smaller text file.',true);
+    try {
+      const text=await f.text();
+      if(token!==revision) return;
+      if(text.length>100000||text.includes('\0')) return message('Use UTF-8 text up to 100,000 characters.',true);
+      if(target.value&&!confirm('Replace this input with file contents?')) return;
+      target.value=text;invalidate();
+    } catch {message('Could not read the file. Try pasting the contents.',true);}
+  };
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run();}
+  });
+  $('#copyReport').onclick=async()=>{
+    const token=revision;
+    const text=[active.name+' · '+result.title,result.columns.join('\t'),...result.rows.map(row=>row.join('\t')),result.note].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      if(token===revision) message('Report copied. Check for sensitive data before sharing.');
+    } catch {
+      if(token!==revision) return;
+      $('#manual').hidden=false;$('#manual').value=text;$('#manual').select();
+      message('Clipboard access unavailable. Copy the selected text manually.');
+    }
+  };
+  $('#download').onclick=()=>{
+    const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');
+    link.download='networkbench-'+active.id+'.json';link.href=url;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+  };
+  select(benchTools.find(t=>t.id===location.hash.slice(1))||benchTools[0]);
+})();
+</script>
+</body></html>

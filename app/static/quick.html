@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetworkBench · Quick tools</title>
+<link rel="stylesheet" href="quick.css">
+</head><body>
+<header><div class="top">
+  <img src="networkbench.svg" alt="" width="34" height="34"><strong>NetworkBench</strong>
+  <span class="badge">Quick tools</span>
+  <a id="lab" href="/">Automation editors ↗</a>
+</div></header>
+<div class="layout">
+<aside><h2>Toolbox</h2><nav aria-label="Quick tools"></nav>
+<p class="privacy"><strong>Local processing</strong><br>Inputs stay in this tab. No uploads or automatic saves. Clear data before leaving a shared device.</p></aside>
+<main>
+<div class="row"><h1></h1><button id="sample">Load example</button></div>
+<p id="help"></p>
+<div class="card">
+  <div class="editors">
+    <section><div class="row"><label for="a"></label><button data-read="a">Open file</button></div>
+    <textarea id="a" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-describedby="help"></textarea></section>
+    <section id="right"><div class="row"><label for="b"></label><button data-read="b">Open file</button></div>
+    <textarea id="b" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-describedby="help"></textarea></section>
+  </div>
+  <div class="actions"><button id="run">Run check</button><button id="swap">Swap</button><button id="clear">Clear</button><span id="hint">Ctrl / ⌘ + Enter</span></div>
+  <input type="file" id="file" hidden>
+</div>
+<p id="status" role="status"></p>
+<section id="results" class="card" hidden>
+<div class="row"><h2 id="summary"></h2><div class="actions"><button id="copyReport">Copy report</button><button id="download">Save JSON</button></div></div>
+<div class="scroll"><table><thead></thead><tbody></tbody></table></div>
+<div class="row"><span id="count"></span><button id="more">Show more</button></div>
+<p id="note"></p>
+<textarea id="manual" readonly hidden aria-label="Report for manual copying"></textarea>
+</section>
+<footer>Quick tools · Temporary workspace <button id="reset">Clear all tools</button></footer>
+</main></div>
+<script src="quick-tools.js"></script>
+<script src="quick-ui.js"></script>
+</body></html>

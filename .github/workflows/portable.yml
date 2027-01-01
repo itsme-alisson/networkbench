@@ -1,0 +1,42 @@
+name: NetworkBench compatibility
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node scripts/build-portable.cjs
+      - run: git diff --exit-code --ignore-space-at-eol -- docs/NetworkBench.html
+      - run: node --test tests/test_quick.cjs
+      - run: node tests/test_editors.cjs
+      - run: node tests/test_workspaces.cjs
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --ignore-scripts @playwright/test@1.55.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npx playwright test tests/quick.spec.cjs --browser=${{ matrix.engine }}
+  full-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target test -t networkbench-test .
+      - run: docker run --rm --network none networkbench-test

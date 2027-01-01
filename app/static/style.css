@@ -52,3 +52,5 @@ button.danger{color:#efb2a5;border-color:#805448}button.danger:hover:not(:disabl
 #diff-options input{width:180px;padding:8px 10px;background:#11161b;border:1px solid #43515a;color:#ecf3f1;border-radius:5px;font:13px monospace}
 @media(max-width:1300px){header nav button{padding-inline:10px}header{gap:16px}}
 @media(max-width:1050px){header nav{flex-wrap:wrap}header{height:auto;min-height:76px;padding-block:8px}}
+
+header .quick{border:1px solid #476951;color:#bde7c9;background:#20372c;border-radius:6px;padding:8px 12px;font-size:13px;text-decoration:none}header .quick:hover{border-color:#9bd7ae}

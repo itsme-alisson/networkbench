@@ -488,3 +488,9 @@ def test_ignored_fields_excluded_from_report(client):
     report = json.loads(response.json()['result'])
     assert report['removed'] == [{'id':1}]
     assert report['added'] == [{'id':2}]
+
+
+def test_quick_tools_are_available_in_full_app(client):
+    assert '/static/quick.html' in client.get('/').text
+    for name in ['quick.html', 'quick.css', 'quick-tools.js', 'quick-ui.js']:
+        assert client.get('/static/' + name).status_code == 200

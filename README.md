@@ -1,10 +1,53 @@
 # NetworkBench
 
-A local toolkit for network automation engineers. Render templates, parse device output, compare network snapshots, validate data, and convert between JSON and YAML—all from your browser.
+**Compare a change, check a route or plan a subnet.** Use the portable toolkit at a customer site, run the same checks from a terminal, or open the full automation workbench for parsing and validation.
 
-Your data stays on your computer. No account required, no analytics, and no cloud services. The first build needs internet access; after that, the tools work offline.
+## Pick a way to work
 
-## Tools
+| Environment | Start here | What you get |
+| --- | --- | --- |
+| Laptop, jump host or disconnected site | [Download the standalone HTML](docs/NetworkBench.html?raw=true) and open it in a modern browser | Nine tools in one file. No account, install or server. |
+| Windows, macOS or Linux terminal | With Node.js 22+ run `node scripts/bench.cjs table --example` from the repository | The same nine checks with structured JSON output and no npm runtime dependencies. |
+| Development workstation | Run `docker compose up --build -d` and open [NetworkBench](http://127.0.0.1:8000) | Eight automation editors with saved workspaces and a link to the nine quick tools. |
+
+**Try it in a minute.** In [the portable file](docs/NetworkBench.html), choose **Table diff → Load example**. Both snapshots contain three BGP peers. Look for the peer that disappeared, its replacement and the session that dropped to Idle. Try switching the order of the rows and run the check again.
+
+## Quick tools
+
+| Task | Tool | Input |
+| --- | --- | --- |
+| Check boundaries and overlaps | `subnet` | IPv4 or IPv6 host/prefix, optionally a second list. IPv4 dotted masks and /31 links supported. |
+| Look up a forwarding candidate | `route` | Destination IP and one CIDR per line with optional next-hop labels. Shows every longest match in a single table. |
+| Consolidate address objects | `aggregate` | IPv4 and IPv6 hosts or prefixes. Exact coverage only. Review policy boundaries before combining. |
+| Compare both sides of a trunk | `vlan` | Expected and observed VLAN IDs or ranges, 1–4094. |
+| Normalise an address list | `mac` | One MAC-48 per line in dotted, compact, colon or hyphen notation. |
+| Review terminal output | `diff` | Two text files or pasted blocks. Order and indentation matter. |
+| Compare inventories and neighbour tables | `table` | CSV or tab-separated spreadsheets. Use a unique first column in the before snapshot. Headers must match. |
+| Estimate the TCP bytes in flight | `capacity` | Nominal link rate in bits/s and round-trip times in ms. |
+| Find matching events | `logs` | Text and a list of literal search terms. Prefix exclusions with `!`. |
+
+Use **Open file** for UTF-8 input or paste text. Press **Ctrl+Enter** or **⌘+Enter** to run. **Copy report** copies all rows as readable text. **Save JSON** keeps the full structured report. Treat exported data as sensitive and review any untrusted text before pasting it into a spreadsheet. Quick tools do not send inputs to a server or write them to browser storage. Clear all tools before handing over a device. Your clipboard, downloads and browser session recovery are outside the tool's control.
+
+### Terminal examples
+
+Run from the checkout. The first two commands use built-in examples. The others read your files.
+
+```sh
+node scripts/bench.cjs --help
+node scripts/bench.cjs route --example
+node scripts/bench.cjs vlan --example
+node scripts/bench.cjs diff before.txt after.txt
+node scripts/bench.cjs table before.csv after.csv > report.json
+node scripts/bench.cjs aggregate prefixes.txt
+```
+
+Use `-` for one input from stdin. For example, in PowerShell use `'192.0.2.1/31' | node scripts/bench.cjs subnet -`. In a POSIX shell use `echo '192.0.2.1/31' | node scripts/bench.cjs subnet -`. Exit 0 means the check ran, including when differences exist. Invalid input returns 2. Compare the rows in your pipeline to decide whether to proceed.
+
+Each input accepts up to 100,000 characters. Text diff uses a bounded comparison matrix (six million cells). Table diff accepts up to 25,000 cells per side. The portable app needs a modern browser with JavaScript and BigInt. If your organisation disables local HTML scripts, use an approved installation of the CLI or Docker edition. The portable file has no external assets. Rebuild it with `node scripts/build-portable.cjs` after changing its source.
+
+## Full automation workbench
+
+The Docker edition saves edits on the host. Initial builds require internet access. Tools run locally after the first build. Keep the existing loopback binding on a trusted workstation. This is a single-user application without authentication.
 
 | Tool | What it does |
 | --- | --- |
@@ -103,4 +146,17 @@ Start it again without downloads:
 
 ```sh
 docker compose up -d --no-build --pull never
+```
+
+## Development checks
+
+Run the following from the repository root. Browser tests use Playwright as a development dependency only. The workflow in `.github/workflows/portable.yml` defines the OS and browser matrix. A configured job is not a verified result.
+
+```sh
+node scripts/build-portable.cjs
+node --test tests/test_quick.cjs
+node tests/test_editors.cjs
+node tests/test_workspaces.cjs
+docker build --target test -t networkbench-test .
+docker run --rm --network none networkbench-test
 ```
