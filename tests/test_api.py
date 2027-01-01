@@ -196,7 +196,8 @@ def test_first_batch_invalid_input(client, template):
     for example in examples
 ], ids=lambda item: item['name'] if isinstance(item, dict) else item)
 def test_dropdown_examples(client, tool, example):
-    response = client.post('/api/execute', json={'tool': tool, 'template': example['template'], 'input': example['data'], 'conversion_direction': example.get('options', {}).get('direction', 'json_to_yaml')})
+    response = client.post('/api/execute', json={'tool': tool, 'template': example['template'], 'input': example['data'], 'conversion_direction': example.get('options', {}).get('direction', 'json_to_yaml'),
+        **(example['options'] if tool == 'state_diff' else {})})
     if 'expected_error' in example:
         assert response.status_code == 422, response.text
         assert example['expected_error'] in response.json()['detail']
@@ -446,3 +447,44 @@ def test_netconf_rejects_bad_data(client, xml):
     example = json.loads((Path(__file__).parent.parent / 'app/static/examples.json').read_text())['netconf'][0]
     response = client.post('/api/execute', json={'tool': 'netconf', 'template': example['template'], 'input': xml})
     assert response.status_code == 422, response.text
+
+
+def compare(client, before, after, keys='id', ignore=''):
+    return client.post('/api/execute', json={
+        'tool': 'state_diff', 'input': before, 'template': after,
+        'match_fields': keys, 'ignore_fields': ignore,
+    })
+
+
+@pytest.mark.parametrize('before,after,keys,ignore,error', [
+    ('[]','[]','id','','empty'),
+    ('[{"id":"a"},{"id":"a"}]','[]','id','','duplicate'),
+    ('[]','[{}]','id','','After row 1'),
+    ('[{"id":null}]','[]','id','','Before row 1'),
+    ('[]','[{"id":1,"id":2}]','id','','Duplicate'),
+    ('[]','{}','id','','array'),
+    ('[]','[]','id','id','cannot be ignored'),
+    ('[]','[]','id,id','','distinct'),
+])
+def test_bad_snapshots(client, before, after, keys, ignore, error):
+    response = compare(client, before, after, keys, ignore)
+    assert response.status_code == 422
+    assert error in response.json()['detail']
+
+
+def test_diff_preserves_types_and_precision(client):
+    response = compare(client,
+        '[{"id":1,"n":9007199254740993,"flag":true,"x":null,"stats":{"a":1,"b":2}}]',
+        '[{"id":1,"n":9007199254740992,"flag":1,"stats":{"b":2,"a":1}},{"id":"1"}]')
+    report = json.loads(response.json()['result'])
+    assert report['added'] == [{'id':'1'}]
+    assert report['changed'][0]['fields'] == {
+        'n': {'before':9007199254740993,'after':9007199254740992},
+        'flag': {'before':True,'after':1}, 'x': {'before':None}}
+
+
+def test_ignored_fields_excluded_from_report(client):
+    response = compare(client, '[{"id":1,"count":23}]', '[{"id":2,"count":24}]', ignore='count')
+    report = json.loads(response.json()['result'])
+    assert report['removed'] == [{'id':1}]
+    assert report['added'] == [{'id':2}]

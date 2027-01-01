@@ -46,3 +46,9 @@ button.danger{color:#efb2a5;border-color:#805448}button.danger:hover:not(:disabl
 .diagnostic-status:focus-visible{outline:2px solid #9cdbb3;outline-offset:-2px}
 .pane .CodeMirror{flex:1 1 auto}
 .pane:has(#lint-status:not([hidden])) .CodeMirror-lines,.result-pane .CodeMirror-lines{padding-bottom:16px}
+
+#diff-options{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;background:#19232a;border:1px solid #35434e;border-radius:7px;color:#a6bbc9;font-size:12px}
+#diff-options label{display:flex;align-items:center;gap:10px;color:#bde7c9;font-weight:600}
+#diff-options input{width:180px;padding:8px 10px;background:#11161b;border:1px solid #43515a;color:#ecf3f1;border-radius:5px;font:13px monospace}
+@media(max-width:1300px){header nav button{padding-inline:10px}header{gap:16px}}
+@media(max-width:1050px){header nav{flex-wrap:wrap}header{height:auto;min-height:76px;padding-block:8px}}

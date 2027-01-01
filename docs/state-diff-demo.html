@@ -1,0 +1,216 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetworkBench • State Diff</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171d;color:#eef6fa;font:16px/1.5 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:30px 24px}header{display:flex;align-items:center;gap:12px;font-weight:650;font-size:21px;letter-spacing:-.7px}small{margin-left:auto;color:#99deb8;letter-spacing:1px;font:12px monospace}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-2px;margin:27px 0 12px;line-height:1.13}p,footer{color:#b4c6d1}input{position:absolute;opacity:0}label{cursor:pointer;display:inline-block;margin:5px 6px 6px 0;padding:8px 14px;border:1px solid #41505c;border-radius:20px;font-size:14px}input:checked+label{background:#a2e3bf;color:#132920;border-color:transparent}input:focus-visible+label{outline:2px solid white}article{display:none}#a:checked~.a,#b:checked~.b,#c:checked~.c{display:block}
+.stats,.pair{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}.stats div,details,.box{background:#19242c;border:1px solid #30404c;border-radius:10px;padding:14px 18px;overflow:auto}b{display:block;font-size:30px;color:#c1d1da}.stats div:first-child b{color:#ffd392}.stats div:nth-child(2) b{color:#ff9799}.stats div:nth-child(3) b{color:#9fe8b5}table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,th{padding:10px 12px;border-bottom:1px solid #344550}tr:last-child td{border:0}th,footer{font-size:13px;color:#adc0cd}code,pre,td{font:14px/1.6 monospace}code,summary,a{color:#9dddf5}summary{cursor:pointer}details,footer{margin-top:16px}.pair{grid-template-columns:1fr 1fr}.pair div{min-width:0}pre{overflow:auto}footer{padding-bottom:18px}h2{font-size:20px;margin:20px 0 0}
+@media(max-width:620px){.stats{grid-template-columns:1fr 1fr}.pair{grid-template-columns:1fr}small{font-size:10px}main{padding:20px 14px}}
+</style><main><header><svg width="35" height="35" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>NetworkBench</title>
+  <defs>
+    <linearGradient id="trace" x1="17" y1="46" x2="47" y2="18" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9FE8B5"/>
+      <stop offset="1" stop-color="#77D5F5"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#263B40"/>
+      <stop offset="1" stop-color="#142126"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#tile)" stroke="#567C79" stroke-width="2"/>
+  <path d="M18 45V19L46 45V19" stroke="url(#trace)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#17282D" stroke="url(#trace)" stroke-width="3">
+    <circle cx="18" cy="19" r="5"/>
+    <circle cx="18" cy="45" r="5"/>
+    <circle cx="46" cy="19" r="5"/>
+    <circle cx="46" cy="45" r="5"/>
+  </g>
+  <circle cx="32" cy="32" r="3" fill="#E0FFF0"/>
+</svg>
+ NetworkBench <small>STATE DIFF / DEMO</small></header>
+<h1>What changed after maintenance?</h1>
+<p>Explore three comparisons from synthetic network snapshots. Select a case to inspect its inputs and report.</p><input type="radio" name="case" id="a" checked><label for="a">BGP peers</label><input type="radio" name="case" id="b" ><label for="b">Interface MTU</label><input type="radio" name="case" id="c" ><label for="c">Reordered peers</label><article class="a"><h2>Three peers before. Three after. One disappeared.</h2><p>Match by <code>vrf, peer</code> &nbsp;·&nbsp; Ignore <code>uptime</code></p><div class="stats"><div><b>1</b>Changed</div><div><b>1</b>Removed</div><div><b>1</b>Added</div><div><b>1</b>Unchanged</div></div><div class="box"><table><tr><th>Record</th><th>Field</th><th>Before</th><th>After</th></tr><tr><td>blue / 192.0.2.1</td><td>state</td><td>Established</td><td>Idle</td></tr><tr><td>blue / 192.0.2.2</td><td>state</td><td>Established</td><td>—</td></tr><tr><td>blue / 192.0.2.3</td><td>state</td><td>—</td><td>Active</td></tr></table></div><details><summary>Inspect both input snapshots</summary><div class="pair"><div>Before<pre>[
+  {
+    &quot;vrf&quot;: &quot;blue&quot;,
+    &quot;peer&quot;: &quot;192.0.2.1&quot;,
+    &quot;state&quot;: &quot;Established&quot;,
+    &quot;uptime&quot;: 200
+  },
+  {
+    &quot;vrf&quot;: &quot;blue&quot;,
+    &quot;peer&quot;: &quot;192.0.2.2&quot;,
+    &quot;state&quot;: &quot;Established&quot;,
+    &quot;uptime&quot;: 308
+  },
+  {
+    &quot;vrf&quot;: &quot;red&quot;,
+    &quot;peer&quot;: &quot;192.0.2.1&quot;,
+    &quot;state&quot;: &quot;Established&quot;,
+    &quot;uptime&quot;: 325
+  }
+]</pre></div><div>After<pre>[
+  {
+    &quot;vrf&quot;: &quot;red&quot;,
+    &quot;peer&quot;: &quot;192.0.2.1&quot;,
+    &quot;state&quot;: &quot;Established&quot;,
+    &quot;uptime&quot;: 405
+  },
+  {
+    &quot;vrf&quot;: &quot;blue&quot;,
+    &quot;peer&quot;: &quot;192.0.2.1&quot;,
+    &quot;state&quot;: &quot;Idle&quot;,
+    &quot;uptime&quot;: 0
+  },
+  {
+    &quot;vrf&quot;: &quot;blue&quot;,
+    &quot;peer&quot;: &quot;192.0.2.3&quot;,
+    &quot;state&quot;: &quot;Active&quot;,
+    &quot;uptime&quot;: 0
+  }
+]</pre></div></div></details><details><summary>Inspect the JSON report</summary><pre>{
+  &quot;summary&quot;: {
+    &quot;added&quot;: 1,
+    &quot;removed&quot;: 1,
+    &quot;changed&quot;: 1,
+    &quot;unchanged&quot;: 1
+  },
+  &quot;changed&quot;: [
+    {
+      &quot;key&quot;: {
+        &quot;vrf&quot;: &quot;blue&quot;,
+        &quot;peer&quot;: &quot;192.0.2.1&quot;
+      },
+      &quot;fields&quot;: {
+        &quot;state&quot;: {
+          &quot;before&quot;: &quot;Established&quot;,
+          &quot;after&quot;: &quot;Idle&quot;
+        }
+      }
+    }
+  ],
+  &quot;removed&quot;: [
+    {
+      &quot;vrf&quot;: &quot;blue&quot;,
+      &quot;peer&quot;: &quot;192.0.2.2&quot;,
+      &quot;state&quot;: &quot;Established&quot;
+    }
+  ],
+  &quot;added&quot;: [
+    {
+      &quot;vrf&quot;: &quot;blue&quot;,
+      &quot;peer&quot;: &quot;192.0.2.3&quot;,
+      &quot;state&quot;: &quot;Active&quot;
+    }
+  ],
+  &quot;match&quot;: [
+    &quot;vrf&quot;,
+    &quot;peer&quot;
+  ],
+  &quot;ignored&quot;: [
+    &quot;uptime&quot;
+  ]
+}</pre></details></article><article class="b"><h2>Gi1 lost its jumbo MTU.</h2><p>Match by <code>name</code> &nbsp;·&nbsp; Ignore <code>packets</code></p><div class="stats"><div><b>1</b>Changed</div><div><b>0</b>Removed</div><div><b>0</b>Added</div><div><b>1</b>Unchanged</div></div><div class="box"><table><tr><th>Record</th><th>Field</th><th>Before</th><th>After</th></tr><tr><td>Gi1</td><td>mtu</td><td>9000</td><td>1500</td></tr></table></div><details><summary>Inspect both input snapshots</summary><div class="pair"><div>Before<pre>[
+  {
+    &quot;name&quot;: &quot;Gi1&quot;,
+    &quot;mtu&quot;: 9000,
+    &quot;packets&quot;: 193
+  },
+  {
+    &quot;name&quot;: &quot;Gi2&quot;,
+    &quot;mtu&quot;: 1500,
+    &quot;packets&quot;: 21
+  }
+]</pre></div><div>After<pre>[
+  {
+    &quot;name&quot;: &quot;Gi2&quot;,
+    &quot;mtu&quot;: 1500,
+    &quot;packets&quot;: 23
+  },
+  {
+    &quot;name&quot;: &quot;Gi1&quot;,
+    &quot;mtu&quot;: 1500,
+    &quot;packets&quot;: 200
+  }
+]</pre></div></div></details><details><summary>Inspect the JSON report</summary><pre>{
+  &quot;summary&quot;: {
+    &quot;added&quot;: 0,
+    &quot;removed&quot;: 0,
+    &quot;changed&quot;: 1,
+    &quot;unchanged&quot;: 1
+  },
+  &quot;changed&quot;: [
+    {
+      &quot;key&quot;: {
+        &quot;name&quot;: &quot;Gi1&quot;
+      },
+      &quot;fields&quot;: {
+        &quot;mtu&quot;: {
+          &quot;before&quot;: 9000,
+          &quot;after&quot;: 1500
+        }
+      }
+    }
+  ],
+  &quot;removed&quot;: [],
+  &quot;added&quot;: [],
+  &quot;match&quot;: [
+    &quot;name&quot;
+  ],
+  &quot;ignored&quot;: [
+    &quot;packets&quot;
+  ]
+}</pre></details></article><article class="c"><h2>Same peers, different order.</h2><p>Match by <code>vrf, peer</code> &nbsp;·&nbsp; Ignore <code>uptime</code></p><div class="stats"><div><b>0</b>Changed</div><div><b>0</b>Removed</div><div><b>0</b>Added</div><div><b>3</b>Unchanged</div></div><div class="box">All three peer identities match. No tracked fields changed.</div><details><summary>Inspect both input snapshots</summary><div class="pair"><div>Before<pre>[
+  {
+    &quot;vrf&quot;: &quot;blue&quot;,
+    &quot;peer&quot;: &quot;192.0.2.1&quot;,
+    &quot;state&quot;: &quot;Established&quot;,
+    &quot;uptime&quot;: 200
+  },
+  {
+    &quot;vrf&quot;: &quot;blue&quot;,
+    &quot;peer&quot;: &quot;192.0.2.2&quot;,
+    &quot;state&quot;: &quot;Established&quot;,
+    &quot;uptime&quot;: 308
+  },
+  {
+    &quot;vrf&quot;: &quot;red&quot;,
+    &quot;peer&quot;: &quot;192.0.2.1&quot;,
+    &quot;state&quot;: &quot;Established&quot;,
+    &quot;uptime&quot;: 325
+  }
+]</pre></div><div>After<pre>[
+  {
+    &quot;vrf&quot;: &quot;red&quot;,
+    &quot;peer&quot;: &quot;192.0.2.1&quot;,
+    &quot;state&quot;: &quot;Established&quot;,
+    &quot;uptime&quot;: 325
+  },
+  {
+    &quot;vrf&quot;: &quot;blue&quot;,
+    &quot;peer&quot;: &quot;192.0.2.2&quot;,
+    &quot;state&quot;: &quot;Established&quot;,
+    &quot;uptime&quot;: 308
+  },
+  {
+    &quot;vrf&quot;: &quot;blue&quot;,
+    &quot;peer&quot;: &quot;192.0.2.1&quot;,
+    &quot;state&quot;: &quot;Established&quot;,
+    &quot;uptime&quot;: 200
+  }
+]</pre></div></div></details><details><summary>Inspect the JSON report</summary><pre>{
+  &quot;summary&quot;: {
+    &quot;added&quot;: 0,
+    &quot;removed&quot;: 0,
+    &quot;changed&quot;: 0,
+    &quot;unchanged&quot;: 3
+  },
+  &quot;changed&quot;: [],
+  &quot;removed&quot;: [],
+  &quot;added&quot;: [],
+  &quot;match&quot;: [
+    &quot;vrf&quot;,
+    &quot;peer&quot;
+  ],
+  &quot;ignored&quot;: [
+    &quot;uptime&quot;
+  ]
+}</pre></details></article><footer>Generated from the NetworkBench comparison engine • Fixed examples • <a href="https://github.com/itsme-alisson/networkbench">View repository</a></footer></main></html>

@@ -5,7 +5,7 @@
   let direction = 'json_to_yaml';
   function inputMode(value) {
     if (tool === 'json_yaml' && direction === 'yaml_to_json') return 'yaml';
-    if (tool === 'json' || tool === 'json_yaml') return {name: 'javascript', json: true};
+    if (tool === 'state_diff' || tool === 'json' || tool === 'json_yaml') return {name: 'javascript', json: true};
     if (tool === 'jinja') return /^[\s]*[\[{]/.test(value) ? {name: 'javascript', json: true} : 'yaml';
     return ['xpath', 'netconf'].includes(tool) ? 'xml' : 'text/plain';
   }
@@ -61,11 +61,13 @@
       tool = value;
       direction = conversionDirection;
       updateInputMode();
-      editors.template.setOption('mode', tool === 'jinja' ? 'jinja2' : tool === 'ttp' ? 'xml' : 'text/plain');
+      const diff = tool === 'state_diff';
+      editors.input.getInputField().setAttribute('aria-label', diff ? 'Before snapshot editor' : 'Data editor');
+      editors.template.setOption('mode', diff ? {name: 'javascript', json: true} : tool === 'jinja' ? 'jinja2' : tool === 'ttp' ? 'xml' : 'text/plain');
       editors.result.setOption('mode', tool === 'jinja' ? 'text/plain' : tool === 'json_yaml' && direction === 'json_to_yaml' ? 'yaml' : {name: 'javascript', json: true});
-      editors.template.setOption('placeholder', tool === 'netconf' ? 'Paste a YANG module…' : 'Enter your template…');
-      editors.input.setOption('placeholder', tool === 'netconf' ? 'Paste NETCONF XML…' : tool === 'json' ? 'Paste JSON to validate…' : 'Paste your input data…');
-      editors.template.getInputField().setAttribute('aria-label', tool === 'netconf' ? 'YANG model editor' : tool === 'xpath' ? 'XPath expression editor' : 'Template editor');
+      editors.template.setOption('placeholder', diff ? 'Paste the after array…' : tool === 'netconf' ? 'Paste a YANG module…' : 'Enter your template…');
+      editors.input.setOption('placeholder', diff ? 'Paste the before array…' : tool === 'netconf' ? 'Paste NETCONF XML…' : tool === 'json' ? 'Paste JSON to validate…' : 'Paste your input data…');
+      editors.template.getInputField().setAttribute('aria-label', diff ? 'After snapshot editor' : tool === 'netconf' ? 'YANG model editor' : tool === 'xpath' ? 'XPath expression editor' : 'Template editor');
       requestAnimationFrame(() => Object.values(editors).forEach(editor => editor.refresh()));
     }
   };

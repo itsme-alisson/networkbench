@@ -1,6 +1,6 @@
 # NetworkBench
 
-A local toolkit for network automation engineers. Render templates, parse device output, validate data, and convert between JSON and YAML—all from your browser.
+A local toolkit for network automation engineers. Render templates, parse device output, compare network snapshots, validate data, and convert between JSON and YAML—all from your browser.
 
 Your data stays on your computer. No account required, no analytics, and no cloud services. The first build needs internet access; after that, the tools work offline.
 
@@ -8,6 +8,7 @@ Your data stays on your computer. No account required, no analytics, and no clou
 
 | Tool | What it does |
 | --- | --- |
+| State Diff | Compare two JSON snapshots by peer, interface or another unique key. |
 | Jinja | Render templates with JSON or YAML data, including network filters for IP addresses, subnets, and VLANs. |
 | TextFSM | Turn device output into structured data. |
 | TTP | Extract data from text using templates. |
@@ -15,6 +16,23 @@ Your data stays on your computer. No account required, no analytics, and no clou
 | XPath | Query XML using XPath expressions. |
 | JSON | Validate and format JSON. |
 | JSON ↔ YAML | Convert between the two formats. |
+
+## Try State Diff
+
+Three BGP peers before maintenance. Three afterwards. Did you lose a neighbour?
+
+Open **State Diff → Examples → BGP · peer lost after maintenance**. The report shows a missing peer, a new one and a session that went from Established to Idle. Another VRF uses the same peer address and stays unchanged. A row count alone misses all three changes.
+
+For a quick offline walkthrough, download [the standalone demo](docs/state-diff-demo.html) and open it in your browser. The demo contains three fixed examples. Run NetworkBench to compare your own data.
+
+1. Paste a JSON array of objects into each pane. TextFSM results work directly.
+2. Enter top-level fields under **Match by**, for example `vrf, peer` or `name`. Each combination must be unique in each snapshot. Use non-empty strings or numbers.
+3. Put volatile fields such as `uptime, packets` under **Ignore**. Names are case-sensitive. Ignoring a field removes it from the report, **not from the locally saved inputs**.
+4. Copy the JSON report into your change workflow. Review it for sensitive data before sharing.
+
+Row order and object key order do not matter. Nested lists retain their order and numbers preserve their written form, so 1 and 1.0 differ. An empty array on one side means all records on the other side were added or removed. Check collection completeness before interpreting the result. A difference alone does not determine whether a change was safe.
+
+For API users, POST to `/api/execute` with `tool` set to `state_diff`. Supply the before and after arrays as JSON strings in `input` and `template` respectively, plus the strings `match_fields` and optional `ignore_fields`. Parse the returned `result` string as JSON.
 
 ## Screenshots
 

@@ -20,7 +20,7 @@ from . import storage
 
 ORIGINS = set(os.getenv("NETWORKBENCH_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(","))
 STATIC_DIR = Path(__file__).parent / "static"
-Tool = Literal["jinja", "textfsm", "ttp", "xpath", "json", "json_yaml", "netconf"]
+Tool = Literal["jinja", "textfsm", "ttp", "xpath", "json", "json_yaml", "netconf", "state_diff"]
 initialize = storage.initialize
 
 
@@ -85,7 +85,7 @@ def health():
 
 @app.get("/api/tools")
 def tools():
-    return [{"id": tool, "execution_available": True} for tool in ("jinja", "textfsm", "ttp", "xpath", "json", "json_yaml", "netconf")]
+    return [{"id": tool, "execution_available": True} for tool in ("jinja", "textfsm", "ttp", "xpath", "json", "json_yaml", "netconf", "state_diff")]
 
 
 @app.get("/api/workspaces")
@@ -137,6 +137,8 @@ ENGINE_SLOTS = threading.BoundedSemaphore(2)
 
 
 class Execution(BaseModel):
+    match_fields: str = Field(default="", max_length=256)
+    ignore_fields: str = Field(default="", max_length=512)
     conversion_direction: Literal["json_to_yaml", "yaml_to_json"] = "json_to_yaml"
     model_config = ConfigDict(extra="forbid")
     tool: Tool
